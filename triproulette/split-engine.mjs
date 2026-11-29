@@ -55,14 +55,14 @@ export async function search(input,{fetcher=fetch,onResult=()=>{}}={}){
  const p=profile(input),errors=[],flights=[],results=[],started=performance.now();let first=null;
  const [flight,hotel]=await Promise.all([rpcClient(endpoint.flight,fetcher),rpcClient(endpoint.hotel,fetcher)]);
  const groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
- const discovery=await Promise.allSettled(groups.map(g=>flight('search_flights',{from:g.map(x=>'airport:'+x).join(','),to:p.destination||'anywhere',earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:1,top_n:12,sellers:false})));
+ const discovery=await Promise.allSettled(groups.map(g=>flight('search_flights',{from:g.map(x=>'airport:'+x).join(','),to:!p.destination||p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:1,top_n:12,sellers:false})));
  for(const d of discovery){if(d.status==='fulfilled')flights.push(...normalizeFlights(d.value,p));else errors.push(d.reason.message)}
  const seen=new Set(),candidates=flights.sort((a,b)=>a.flightPrice-b.flightPrice).filter(f=>{const k=[f.destination,f.checkIn,f.checkOut].join('|');if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
  // At most 3 city searches + 2 offer checks per city = 9 OBO live calls, within documented 10/minute.
  await Promise.all(candidates.map(async f=>{
   try{
    const h=await hotel('search_hotels',{destination:f.city,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
-   if(h.ambiguous_destination?.length||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay');
+   if(h.ambiguous_destination?.length||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay');
    const choices=(h.results||[]).filter(x=>x.hotel_id&&positive(x.total_price)&&x.currency==='EUR'&&Q.isPrivate({room_name:x.cheapest_offer_summary?.room})).slice(0,2);
    for(const x of choices){
     try{const detail=await hotel('get_hotel_offers',{hotel_id:x.hotel_id,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR'});
