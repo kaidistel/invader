@@ -1,0 +1,34 @@
+name: Alternative travel source probe
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/travel-source-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe documented anonymous Kompare search
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, time
+          url='https://api.kompare.io/search'
+          payload={'niche':'charter','market':'de','adults':1,'children':0,'transports':['flight_ham'],'sort':'price','order':'asc','limit':5}
+          t=time.monotonic()
+          try:
+              r=urllib.request.urlopen(urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'NaehenTravel-QA/1.0'},method='POST'),timeout=25)
+              v=json.load(r)
+              def shape(x,depth=0):
+                  if depth>4:return type(x).__name__
+                  if isinstance(x,dict):return {k:shape(y,depth+1) for k,y in list(x.items())[:60]}
+                  if isinstance(x,list):return {'count':len(x),'first_shape':shape(x[0],depth+1) if x else None}
+                  return type(x).__name__
+              print('SOURCE_PROBE '+json.dumps({'http':r.status,'ms':round((time.monotonic()-t)*1000),'shape':shape(v)}))
+          except urllib.error.HTTPError as e:
+              print('SOURCE_PROBE '+json.dumps({'http':e.code,'ms':round((time.monotonic()-t)*1000)}))
+              raise
+          PY
