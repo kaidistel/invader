@@ -84,7 +84,7 @@ function roomData(o,retry=false){
  }catch(e){if(token===runId){o.detailError=e.message;if(retry){o.privateRoom=null;o.detail=null;o.verifiedAt=0}if(/HTTP 429/.test(e.message)){detailPaused=true;cooldown=Date.now()+65000;updateMore()}scheduleDraw()}throw e}finally{o.detailPromise=null}})();return o.detailPromise
 }
 function scheduleDraw(){if(redrawTimer)return;redrawTimer=setTimeout(()=>{redrawTimer=0;draw()},120)}
-function queueDetails(rows){if(detailPaused||stop||!autoSearching)return;const counts=new Map();for(const o of results)if(o.detail||o.detailPromise)counts.set(o.destination,(counts.get(o.destination)||0)+1);detailQueue=rows.filter(o=>o.searchId&&o.hotelId&&!o.detail&&!o.detailPromise&&!o.detailError).sort((a,b)=>Number((a.summaryPrice??a.price)>Number(profile?.budget))-Number((b.summaryPrice??b.price)>Number(profile?.budget))||(counts.get(a.destination)||0)-(counts.get(b.destination)||0)||a.price-b.price);while(detailActive<2&&detailQueue.length){const o=detailQueue.shift();if(o.detail||o.detailPromise||o.detailError)continue;const token=runId;detailActive++;roomData(o).catch(()=>{}).finally(()=>{detailActive--;if(token===runId)scheduleDraw();else if(detailQueue.length)scheduleDraw()})}}
+function queueDetails(rows){if(detailPaused||stop||!autoSearching)return;detailQueue=rows.filter(o=>o.searchId&&o.hotelId&&!o.detail&&!o.detailPromise&&!o.detailError);while(detailActive<2&&detailQueue.length){detailQueue=S.roomOrder(detailQueue,results,Number(profile?.budget));const o=detailQueue.shift();if(o.detail||o.detailPromise||o.detailError)continue;const token=runId;detailActive++;roomData(o).catch(()=>{}).finally(()=>{detailActive--;if(token===runId)scheduleDraw();else if(detailQueue.length)scheduleDraw()})}}
 const clock=t=>typeof t==='string'?t.match(/T(\d{2}:\d{2})/)?.[1]||'–':'–';
 const shortDate=t=>typeof t==='string'&&/^\d{4}-\d{2}-\d{2}/.test(t)?t.slice(8,10)+'.'+t.slice(5,7)+'.':'';
 function flightRow(f,label){const r=node('div',undefined,'flight-row'),left=node('div',undefined,'flight-label');left.append(node('span',label,'eyebrow'),node('strong',[f.carrier_code,f.flight_number].filter(Boolean).join(' ')||'Verbindung'));const dep=node('div',undefined,'flight-time'),arr=node('div',undefined,'flight-time');dep.append(node('strong',clock(f.departure_time)),node('span',(f.from||'–')+' · '+shortDate(f.departure_time)));arr.append(node('strong',clock(f.arrival_time)),node('span',(f.to||'–')+' · '+shortDate(f.arrival_time)));const route=node('div',undefined,'flight-route');let mins=Number(f.duration_minutes);route.append(node('span',Number.isFinite(mins)&&mins>0?Math.floor(mins/60)+'h '+mins%60+'m':'Dauer unbekannt'),node('div','→','flight-line'),node('span',f.direct===true?'Direkt':f.direct===false?'Mit Umstieg':'Umstieg unbekannt'));r.append(left,dep,route,arr);return r}
@@ -122,7 +122,8 @@ $('budgetOnly').onchange=draw;$('sort').onchange=draw;$('resultView').onchange=d
 $('liveStop').onclick=()=>{stop=true;autoSearching=false;controller?.abort();detailController?.abort();detailQueue=[];status('Suche wird gestoppt …');updateMore()};
 function updateMore(){const b=$('searchMore');if(!b)return;const remaining=Math.max(0,cooldown-Date.now());b.hidden=!autoSearching;b.textContent=remaining>0?'Anfragelimit · automatische Fortsetzung in '+Math.ceil(remaining/1000)+' s':jobQueue.length?(profile?.destination==='ANY'&&profile?.searchMode!=='full'?'Schnellsuche · aussichtsreiche Kombinationen zuerst':'Automatische Gesamtsuche · '+jobQueue.length+' Kombinationen warten'):'Alle Routen abgefragt · restliche Zimmerprüfungen laufen';if(remaining>0&&autoSearching&&!rateTimer)rateTimer=setTimeout(()=>{rateTimer=0;updateMore()},1000)}
 async function connect(){if(toolConfig&&Date.now()-connectedAt<10*60000)return toolConfig;if(connectPromise)return connectPromise;connectPromise=(async()=>{session='';const signal=AbortSignal.timeout(30000);const init=await rpc('initialize',{protocolVersion:protocol,capabilities:{},clientInfo:{name:'TripRoulette',version:'1.7'}},false,signal);protocol=init.protocolVersion||protocol;await rpc('notifications/initialized',{},true,signal);const list=await rpc('tools/list',{},false,signal);const tool=list.tools.find(t=>t.name==='search_flight_and_hotel_package');if(!tool)throw Error('Paketsuche nicht verfügbar');toolConfig=tool;connectedAt=Date.now();return tool})().finally(()=>{connectPromise=null});return connectPromise}
-form.addEventListener('pointerdown',e=>{if(e.target.closest('#liveStart,#liveStop'))return;if(!toolConfig&&!connectPromise&&Date.now()>=cooldown)connect().catch(()=>{})},{passive:true});
+function prewarm(){if(!toolConfig&&!connectPromise&&Date.now()>=cooldown)connect().catch(()=>{})}
+form.addEventListener('pointerdown',e=>{if(!e.target.closest('#liveStop'))prewarm()},{passive:true});form.addEventListener('focusin',prewarm);
 
 async function runBatch(only){
  if(running||!jobQueue.length)return;running=true;autoSearching=true;stop=false;controller=new AbortController();if(!detailController||detailController.signal.aborted)detailController=new AbortController();const p=profile;let issued=0;const plan=S.quickPlan(p,jobQueue),total=jobQueue.length;let stageLimit=plan.batch;
@@ -130,10 +131,12 @@ async function runBatch(only){
  try{
  status('Verbindung zur Live-Suche …');await provider.connect();
  const dedup=new Set(results.filter(o=>!o.cached).map(o=>[o.origin,o.destination,o.start,o.end,o.hotelId].join('|')));
- async function worker(){while(!stop&&jobQueue.length&&issued<stageLimit&&(!plan.enabled||!S.quickEnough(p,results))){
+ const backlog=()=>results.filter(o=>!o.detail&&!o.detailError).length;
+ async function worker(){while(!stop&&jobQueue.length&&(!plan.enabled||!S.quickEnough(p,results))){
+ stageLimit=S.extendFrontier(plan,issued,checked,backlog(),p,results,stageLimit);if(issued>=stageLimit)break;
  // Bound pending verification work so room checks and route discovery stay balanced.
- while(!stop&&!detailPaused&&results.filter(o=>!o.detail&&!o.detailError&&!o.detailPromise).length>=8)await abortableDelay(150,controller.signal);
- if(stop||!jobQueue.length||issued>=stageLimit||(plan.enabled&&S.quickEnough(p,results)))break;const j=jobQueue.shift();issued++;activeRoutes.set(j,j);routeProgress();status((plan.enabled?'Schnellsuche':'Gesamtsuche')+' · '+checked+' von '+jobTotal+' Kombinationen bearbeitet · '+j.origin+' → '+j.target[1]);
+ while(!stop&&!detailPaused&&backlog()>=8)await abortableDelay(150,controller.signal);
+ if(stop||detailPaused||!jobQueue.length||issued>=stageLimit||(plan.enabled&&S.quickEnough(p,results)))break;const j=jobQueue.shift();issued++;activeRoutes.set(j,j);routeProgress();status((plan.enabled?'Schnellsuche':'Gesamtsuche')+' · '+checked+' von '+jobTotal+' Kombinationen bearbeitet · '+j.origin+' → '+j.target[1]);
  try{
  const rows=await provider.search(j,p,controller.signal);success++;if(!rows.length)empty++;
  let low=Infinity;
@@ -144,8 +147,8 @@ async function runBatch(only){
  finally{activeRoutes.delete(j);routeProgress()}checked++;$('progress').value=checked;scheduleDraw()
  }}
  do{await Promise.all([worker(),worker(),worker()]);
- if(stop)break;status('Zimmerprüfung · bisher gefundene Angebote werden verifiziert …');while(!stop){const pending=results.filter(o=>o.searchId&&o.hotelId&&!o.detail&&!o.detailError);if((!pending.length||detailPaused)&&!detailActive)break;queueDetails(pending);updateMore();await abortableDelay(200,controller.signal)}
- if(stop||!jobQueue.length||detailPaused)break;const next=S.quickNext(plan,issued,jobQueue.length,p,results);if(!next)break;stageLimit=issued+next;
+ if(stop)break;status('Zimmerprüfung · bisher gefundene Angebote werden verifiziert …');while(!stop){const pending=results.filter(o=>o.searchId&&o.hotelId&&!o.detail&&!o.detailError);if((!pending.length||detailPaused)&&!detailActive)break;queueDetails(pending);updateMore();const nextLimit=S.extendFrontier(plan,issued,checked,backlog(),p,results,stageLimit);if(jobQueue.length&&nextLimit>stageLimit&&!detailPaused){stageLimit=nextLimit;break}await abortableDelay(100,controller.signal)}
+ if(stop||!jobQueue.length||detailPaused||S.quickEnough(p,results)&&plan.enabled)break;if(issued<stageLimit)continue;const next=S.quickNext(plan,issued,jobQueue.length,p,results);if(!next)break;stageLimit=issued+next;
  }while(!stop&&jobQueue.length);
  if(stop)status('Gestoppt · '+checked+' von '+jobTotal+' Kombinationen bearbeitet.');else{const failedRooms=results.filter(o=>o.detailError||(!o.detail&&o.searchId&&o.hotelId)).length;const summary=checked+' von '+total+' Kombinationen bearbeitet';if(plan.enabled&&jobQueue.length){status('Schnellsuche beendet · '+summary+' · '+(S.quickEnough(p,results)?'Zielauswahl erreicht.':'Suchbudget oder Anbieterlimit erreicht.')+' Weitere Kombinationen sind ungeprüft. Vollsuche unter Suchoptionen. '+(failedRoutes||failedRooms?failedRoutes+' Routen / '+failedRooms+' Zimmer mit Fehlern.':''));}else status(failedRoutes||failedRooms||jobQueue.length?'Suche beendet · '+summary+' · '+failedRoutes+' Routen / '+failedRooms+' Zimmer mit Fehlern. Geprüfte Treffer bleiben sichtbar.':'Gesamtsuche abgeschlossen · alle '+jobTotal+' Kombinationen und zurückgegebenen Zimmerkandidaten bearbeitet.');}
  }catch(err){if(stop)status('Suche gestoppt.');else{errors.push(err.message);status('Suche unterbrochen: '+err.message);$('diagnostics').open=true;toolConfig=null;if(/HTTP 429/.test(err.message)){cooldown=Date.now()+65000;detailPaused=true}}}
@@ -153,7 +156,7 @@ async function runBatch(only){
 }
 form.onsubmit=e=>{e.preventDefault();if(running)return;const p=data(),span=(Date.parse(p.end)-Date.parse(p.start))/day;
  if(span>31||span<1||+p.min>+p.max||+p.min<1||+p.max>30){status('Bitte einen Zeitraum von maximal 31 Tagen und gültige Reisedauern wählen.');return}
- const windows=dates(p),jobs=S.jobs(p,windows,places,routeHistory);if(!jobs.length){status('Keine gültige Kombination. Prüfe Datum, Flughäfen und Schulfilter.');return}
+ const windows=dates(p),jobs=S.diversify(p,S.jobs(p,windows,places,routeHistory),routeHistory);if(!jobs.length){status('Keine gültige Kombination. Prüfe Datum, Flughäfen und Schulfilter.');return}
  if(Date.now()<cooldown){status('Anfragelimit: bitte nach der angezeigten Pause erneut suchen.');return}
  profile=p;runId++;requestCount=0;requestTimes=[];joinedAt=provider.stats().joined;detailController?.abort();detailController=new AbortController();detailQueue=[];detailPaused=false;pageSize=12;searchStarted=Date.now();firstAt=0;destinationGroups.clear();groupOpen.clear();activeRoutes.clear();fallbackChecks=0;failedRoutes=0;$('destinationFilter').value='';results=[];errors=[];checked=success=empty=0;jobQueue=jobs;jobTotal=jobs.length;$('progress').max=jobTotal;$('progress').value=0;runBatch();$('offers').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 };
