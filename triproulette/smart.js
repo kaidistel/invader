@@ -22,5 +22,9 @@ function record(history,j,p,price,now=Date.now()){
  for(const k of Object.keys(history))if(now-history[k].at>ttl)delete history[k];
  const keys=Object.keys(history).sort((a,b)=>history[b].at-history[a].at);for(const k of keys.slice(300))delete history[k]
 }
-const S={jobs,record,priority,key};root.TripSmart=S;if(typeof module==='object'&&module.exports)module.exports=S;
+// Quick mode is a bounded, transparent sampling search, not an exhaustive price guarantee.
+function quickPlan(p,all){const enabled=p.destination==='ANY'&&p.searchMode!=='full';if(!enabled)return {enabled:false,limit:all.length,batch:all.length};return {enabled:true,limit:Math.min(36,all.length),batch:Math.min(10,all.length)}}
+function quickEnough(p,offers){const rows=offers.filter(o=>o.privateRoom&&Number.isFinite(o.price)&&o.price>0&&o.price<=Number(p.budget));return rows.length>=5&&new Set(rows.map(o=>o.destination)).size>=3}
+function quickNext(plan,issued,remaining,p,offers){if(!plan.enabled||!remaining||issued>=plan.limit||quickEnough(p,offers))return 0;return Math.min(plan.batch,remaining,plan.limit-issued)}
+const S={jobs,record,priority,key,quickPlan,quickEnough,quickNext};root.TripSmart=S;if(typeof module==='object'&&module.exports)module.exports=S;
 })(globalThis);
