@@ -1,0 +1,25 @@
+name: Travel production user benchmark
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'triproulette/test-production.cjs'
+      - '.github/workflows/travel-production-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: travel-production-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/naehen-browser --no-audit --no-fund playwright-core@1.51.1
+      - name: Measure deployed mobile site
+        run: PLAYWRIGHT_CORE=/tmp/naehen-browser/node_modules/playwright-core CHROME_PATH=$(command -v google-chrome || command -v chromium) node triproulette/test-production.cjs
