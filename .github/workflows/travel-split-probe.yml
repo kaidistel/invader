@@ -41,7 +41,15 @@ jobs:
                   rpc('notifications/initialized',{})
                   tools=rpc('tools/list',{},2)
                   wanted={'search_flights','search_hotels','get_hotel_offers','search_destinations'}
-                  print('SCHEMA '+json.dumps({'source':name,'tools':[{'name':t['name'],'schema':t['inputSchema']} for t in tools['tools'] if t['name'] in wanted],'names':[t['name'] for t in tools['tools']]}),flush=True)
+                  print('SCHEMA_OK '+name,flush=True)
+                  args={'from':'airport:DUS,airport:CGN,airport:AMS,airport:FRA','to':'anywhere','earliest':'2026-12-01','latest':'2026-12-31','min_days':3,'max_days':4,'trip_length':'nights','arrive_by_latest':True,'fallback':False,'currency':'EUR','adults':1,'top_n':8,'sellers':False} if name=='whentofly' else {'destination':'Budapest','country':'HU','check_in':'2026-12-08','check_out':'2026-12-11','adults':1,'rooms':1,'currency':'EUR','max_total_price':250,'sort':'price','limit':3}
+                  t=time.monotonic()
+                  res=rpc('tools/call',{'name':'search_flights' if name=='whentofly' else 'search_hotels','arguments':args},3)
+                  data=res.get('structuredContent') or res
+                  if not res.get('structuredContent') and res.get('content'):
+                      try:data=json.loads(res['content'][0]['text'])
+                      except Exception:pass
+                  print('LIVE_SAMPLE '+json.dumps({'source':name,'ms':round((time.monotonic()-t)*1000),'data':data},ensure_ascii=False)[:24000],flush=True)
               except Exception as e:print('PROBE_ERROR '+json.dumps({'source':name,'error':str(e)}),flush=True)
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
               list(ex.map(lambda t:probe(*t),[('whentofly','https://whentofly.io/mcp'),('obo','https://onebookingonline.com/mcp')]))
