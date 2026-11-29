@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_CORE||'playwright-core');
   if(u.hostname!=='127.0.0.1')return route.abort();
   if(u.pathname!=='/mcp')return route.continue();
   const request=route.request(),msg=request.postDataJSON(),t=performance.now();
-  const record={method:msg.method,tool:msg.params?.name,origin:msg.params?.arguments?.origin,destination:msg.params?.arguments?.destination};calls.push(record);
+  const record={method:msg.method,tool:msg.params?.name,origin:msg.params?.arguments?.origin,destination:msg.params?.arguments?.destination,start:msg.params?.arguments?.date_from,end:msg.params?.arguments?.date_to};calls.push(record);
   try{
    const headers={'Content-Type':'application/json','Accept':'application/json','Origin':'https://kaidistel.github.io'};
    const incoming=request.headers();for(const k of ['mcp-session-id','mcp-protocol-version'])if(incoming[k])headers[k]=incoming[k];
