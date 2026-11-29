@@ -57,21 +57,27 @@ async function rpcClient(url,fetcher,signal){
 export async function search(input,{fetcher=fetch,onResult=()=>{},onProgress=()=>{},signal}={}){
  const p=profile(input),errors=[],flights=[],results=[],started=performance.now();
  const deadline=AbortSignal.timeout(55000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
- let first=null,limited=false,hotelSearches=0;
+ let first=null,limited=false,hotelSearches=0,hotelCalls=0;const attempted=[];
  const [flight,hotel]=await Promise.all([rpcClient(endpoint.flight,fetcher,abort),rpcClient(endpoint.hotel,fetcher,abort)]);
  const groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
  const seen=new Set(),pending=[];
+ const economical=new Set('WAW KRK BUD SOF TIA BEG SKP IST SAW AYT RAK AGA TUN RIX VNO OTP CLJ'.split(' '));const premium=new Set('LON DUB OSL CPH ZRH GVA AMS PAR NYC BOS'.split(' '));
+ // Ranking heuristic only: no invented accommodation price is ever shown.
+ const rank=f=>f.flightPrice+(premium.has(f.destination)?75:economical.has(f.destination)?-25:10)*f.nights/3;
+ async function hotelCall(name,args){if(limited||abort.aborted||hotelCalls>=9)throw Error('Hotel search budget exhausted');hotelCalls++;return hotel(name,args)}
  function failed(e){if(/429|RATE_LIMITED/i.test(String(e.message)))limited=true;errors.push(String(e.message).slice(0,250))}
  async function inspect(f){
   try{
    if(limited||abort.aborted)return;
-   hotelSearches++;onProgress({phase:'hotel',city:f.city,flightCandidates:flights.length,hotelSearches});
-   const h=await hotel('search_hotels',{destination:f.city,country:f.country,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
+   hotelSearches++;const trace={destination:f.destination,hotelSummaries:0,privateSummaries:0,roomChecks:0};attempted.push(trace);onProgress({phase:'hotel',city:f.city,flightCandidates:flights.length,hotelSearches});
+   const h=await hotelCall('search_hotels',{destination:f.city,country:f.country,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
    if(h.country!==f.country||h.ambiguous_destination?.some(x=>x.country_code===f.country)||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay: '+f.city);
-   const choices=(h.results||[]).filter(x=>x.hotel_id&&positive(x.total_price)&&x.currency==='EUR'&&Q.isPrivate({room_name:x.cheapest_offer_summary?.room})).sort((a,b)=>a.total_price-b.total_price).slice(0,2);
+   const hotels=(h.results||[]).filter(x=>x.hotel_id&&positive(x.total_price)&&x.currency==='EUR'&&x.total_price+f.flightPrice<=p.budget);
+   const privateSummary=x=>Q.isPrivate({room_name:x.cheapest_offer_summary?.room});
+   const choices=hotels.filter(x=>privateSummary(x)||!/(hostel|dorm|ostello|dortoir|auberge de jeunesse)/i.test(x.name||'')).sort((a,b)=>Number(privateSummary(b))-Number(privateSummary(a))||a.total_price-b.total_price).slice(0,1);trace.hotelSummaries=hotels.length;trace.privateSummaries=hotels.filter(privateSummary).length;
    for(const x of choices){
     if(limited||abort.aborted)break;
-    try{const detail=await hotel('get_hotel_offers',{hotel_id:x.hotel_id,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR'});
+    try{trace.roomChecks++;const detail=await hotelCall('get_hotel_offers',{hotel_id:x.hotel_id,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR'});
      if(detail.hotel?.hotel_id!==x.hotel_id)throw Error('Hotel mismatch');
      for(const r of joinRoom(f,detail,p).sort((a,b)=>a.price-b.price).slice(0,1)){
       if(first===null)first=Math.round(performance.now()-started);results.push(r);onResult(r);
@@ -85,13 +91,13 @@ export async function search(input,{fetcher=fetch,onResult=()=>{},onProgress=()=
   try{
    const data=await flight('search_flights',{from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:1,top_n:12,sellers:false});
    const rows=normalizeFlights(data,p);flights.push(...rows);onProgress({phase:'flight',flightCandidates:flights.length,hotelSearches});
-   if(!pending.length&&rows.length&&!limited&&!abort.aborted)launch(rows[0]);
+   if(!pending.length&&rows.length&&!limited&&!abort.aborted){const early=rows.filter(f=>economical.has(f.destination)).sort((a,b)=>rank(a)-rank(b))[0];if(early)launch(early)}
   }catch(e){failed(e)}
  }));
- for(const f of flights.sort((a,b)=>a.flightPrice-b.flightPrice)){
-  if(pending.length>=3||limited||abort.aborted)break;
+ for(const f of flights.sort((a,b)=>rank(a)-rank(b))){
+  if(pending.length>=4||limited||abort.aborted)break;
   if(!seen.has(f.destination))launch(f);
  }
  await Promise.allSettled(pending);
- return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:flights.length,hotelSearches,firstMs:first,totalMs:Math.round(performance.now()-started),errors,limited,partial:true};
+ return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:flights.length,hotelSearches,firstMs:first,totalMs:Math.round(performance.now()-started),errors,limited,partial:true,attempted,hotelCalls};
 }
