@@ -22,7 +22,7 @@ jobs:
           private=re.compile(r'\b(einzelzimmer|doppelzimmer|single room|double room|twin room|private room|apartment|appartement|studio|suite)\b',re.I)
           shared=re.compile(r'dorm|shared room|mehrbett|schlafsaal|gemeinschaftszimmer|bunk|bed in',re.I)
           for market in ['de','nl']:
-              payload={'niche':'charter','market':market,'adults':1,'children':0,'transports':['flight_'+a for a in airports],'arrivalDates':dates,'durations':[4,5],'sort':'price','order':'asc','limit':20}
+              payload={'niche':'charter','market':market,'adults':1,'children':0,'transports':['flight_'+a for a in airports],'arrivalDates':dates,'durations':[3,4],'sort':'price','order':'asc','limit':20}
               t=time.monotonic()
               try:
                   r=urllib.request.urlopen(urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'NaehenTravel-QA/1.0'},method='POST'),timeout=25)
@@ -32,7 +32,7 @@ jobs:
                   rejects=collections.Counter()
                   for x in offers:
                       try:
-                          a=datetime.date.fromisoformat(x['departureDate'][:10]); b=datetime.date.fromisoformat(x['arrivalDate'][:10])
+                          a=datetime.date.fromisoformat(x['arrivalDate'][:10]); b=datetime.date.fromisoformat(x['departureDate'][:10])
                           nights=(b-a).days
                           if not (a.year==2026 and a.month==12 and b.year==2026 and b.month==12 and nights in [3,4]):rejects['dates_or_duration']+=1;continue
                           if x.get('transport') not in payload['transports']:rejects['airport']+=1;continue
@@ -43,7 +43,7 @@ jobs:
                           if not x.get('isActive') or not x.get('url'):rejects['inactive']+=1;continue
                           valid.append(x)
                       except (KeyError,ValueError,TypeError):rejects['invalid_shape']+=1
-                  print('PROFILE_PROBE '+json.dumps({'market':market,'http':r.status,'ms':round((time.monotonic()-t)*1000),'total':v.get('total'),'sampled':len(offers),'candidate_count':len(valid),'rejects':dict(rejects),'date_examples':[{'departure':x.get('departureDate'),'arrival':x.get('arrivalDate'),'durationDays':x.get('durationDays'),'transport':x.get('transport')} for x in offers[:3]],'validation_timestamps':[x.get('latestValidationDate') for x in valid[:3]]}))
+                  print('PROFILE_PROBE '+json.dumps({'market':market,'http':r.status,'ms':round((time.monotonic()-t)*1000),'total':v.get('total'),'sampled':len(offers),'candidate_count':len(valid),'rejects':dict(rejects),'date_examples':[{'departure':x.get('departureDate'),'arrival':x.get('arrivalDate'),'durationDays':x.get('durationDays'),'transport':x.get('transport')} for x in offers[:3]],'validation_timestamps':[x.get('latestValidationDate') for x in valid[:3]],'candidate_examples':[{'price':x.get('price'),'room':x.get('unitName'),'arrival':x.get('arrivalDate'),'departure':x.get('departureDate'),'airport':x.get('transport'),'provider':x.get('provider')} for x in valid[:3]]}))
               except urllib.error.HTTPError as e:
                   print('PROFILE_PROBE '+json.dumps({'market':market,'http':e.code,'ms':round((time.monotonic()-t)*1000),'error':e.read().decode()[:300]}))
           PY
