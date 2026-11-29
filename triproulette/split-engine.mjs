@@ -6,6 +6,8 @@ const day=86400000, iso=/^\d{4}-\d{2}-\d{2}$/;
 const daypart=s=>typeof s==='string'&&iso.test(s.slice(0,10))?s.slice(0,10):null;
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 const https=s=>{try{return new URL(s).protocol==='https:'?s:null}catch{return null}};
+// Explicit IATA destination-to-country map: unknown destinations are rejected rather than guessed.
+const countries=Object.fromEntries(Object.entries({MA:'RAK AGA RBA FEZ CMN',TR:'IST SAW AYT',MT:'MLA',ES:'AGP BCN PMI SVQ MAD ALC VLC TFS LPA TFN',TN:'TUN DJE',EG:'CAI HRG SSH',HU:'BUD',AL:'TIA',BG:'SOF',PT:'OPO FNC LIS FAO',GR:'ATH SKG HER',IT:'ROM FCO CIA MIL MXP LIN BGY NAP CTA VCE TSF BLQ PSA BRI',JO:'AMM',GE:'TBS',RS:'BEG',PL:'KRK WAW WMI GDN WRO KTW',GB:'LON LHR LGW STN LTN LCY MAN EDI BHX BRS',IE:'DUB',LV:'RIX',LT:'VNO',CZ:'PRG',AT:'VIE',FR:'PAR CDG ORY BVA NCE MRS LYS',CY:'LCA PFO',MK:'SKP',AM:'EVN',IS:'KEF',NO:'OSL TRF',DK:'CPH',SE:'STO ARN NYO GOT',FI:'HEL',EE:'TLL',AE:'DXB AUH',OM:'MCT',QA:'DOH',SA:'JED',AZ:'BAK',US:'NYC JFK EWR LGA BOS',CA:'YTO YYZ YTZ',TH:'BKK DMK',IN:'DEL',ZA:'CPT',KE:'NBO',SN:'DSS',BE:'BRU CRL',NL:'AMS EIN',CH:'ZRH GVA BSL',RO:'OTP CLJ',HR:'ZAG SPU DBV',BA:'SJJ',ME:'TGD TIV',SK:'BTS',SI:'LJU',LU:'LUX',DE:'BER HAM FRA DUS CGN MUC FMO DTM BRE HAJ NUE STR'}).flatMap(([country,codes])=>codes.split(' ').map(code=>[code,country])));
 const endpoint={flight:'https://whentofly.io/mcp',hotel:'https://onebookingonline.com/mcp'};
 export function profile(input){
  const p={...input,airports:[...new Set(input.airports||[])],min:Number(input.min),max:Number(input.max),budget:Number(input.budget),adults:Number(input.adults)};
@@ -16,12 +18,12 @@ export function normalizeFlights(data,p){
  return (Array.isArray(data?.results)?data.results:[]).flatMap(f=>{
  const checkIn=daypart(f.outbound_arrival_local),checkOut=daypart(f.return_departure_local),home=daypart(f.return_arrival_local),depart=daypart(f.outbound_departure_local);
  const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day;
- if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||f.price>=p.budget||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
- return [{origin:f.origin,destination:f.destination,city:f.city,depart,home,checkIn,checkOut,nights,flightPrice:f.price,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local}];
+ if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||f.price>=p.budget||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
+ return [{origin:f.origin,destination:f.destination,city:f.city,country:countries[f.destination],depart,home,checkIn,checkOut,nights,flightPrice:f.price,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local}];
  }).sort((a,b)=>a.flightPrice-b.flightPrice);
 }
 export function joinRoom(f,data,p){
- if(!data?.hotel||data.check_in!==f.checkIn||data.check_out!==f.checkOut||data.occupancy?.adults!==p.adults||data.occupancy?.rooms!==1||data.occupancy?.children!==0)return [];
+ if(!data?.hotel||data.hotel.country_code!==f.country||data.check_in!==f.checkIn||data.check_out!==f.checkOut||data.occupancy?.adults!==p.adults||data.occupancy?.rooms!==1||data.occupancy?.children!==0)return [];
  return (Array.isArray(data.offers)?data.offers:[]).flatMap(r=>{
  const amount=r.price?.total?.amount,quoted=r.freshness?.quoted_at||data.freshness?.quoted_at;
  if(!Q.isPrivate(r)||r.availability?.status!=='available'||r.on_request!==false||r.price?.total?.currency!=='EUR'||!positive(amount)||r.freshness?.source!=='live'||!quoted||!https(r.booking_url)||r.occupancy?.adults!==p.adults||r.occupancy?.children!==0||r.occupancy?.rooms!==1)return [];
@@ -57,12 +59,12 @@ export async function search(input,{fetcher=fetch,onResult=()=>{}}={}){
  const groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
  const discovery=await Promise.allSettled(groups.map(g=>flight('search_flights',{from:g.map(x=>'airport:'+x).join(','),to:!p.destination||p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:1,top_n:12,sellers:false})));
  for(const d of discovery){if(d.status==='fulfilled')flights.push(...normalizeFlights(d.value,p));else errors.push(d.reason.message)}
- const seen=new Set(),candidates=flights.sort((a,b)=>a.flightPrice-b.flightPrice).filter(f=>{const k=[f.destination,f.checkIn,f.checkOut].join('|');if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
+ const seen=new Set(),candidates=flights.sort((a,b)=>a.flightPrice-b.flightPrice).filter(f=>{const k=f.destination;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
  // At most 3 city searches + 2 offer checks per city = 9 OBO live calls, within documented 10/minute.
  await Promise.all(candidates.map(async f=>{
   try{
-   const h=await hotel('search_hotels',{destination:f.city,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
-   if(h.ambiguous_destination?.length||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay '+JSON.stringify({expected:{city:f.city,checkIn:f.checkIn,checkOut:f.checkOut,adults:1,rooms:1},actual:{city:h.destination,checkIn:h.check_in,checkOut:h.check_out,occupancy:h.occupancy,ambiguous:h.ambiguous_destination}}));
+   const h=await hotel('search_hotels',{destination:f.city,country:f.country,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
+   if(h.country!==f.country||h.ambiguous_destination?.some(x=>x.country_code===f.country)||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay '+JSON.stringify({expected:{city:f.city,checkIn:f.checkIn,checkOut:f.checkOut,adults:1,rooms:1},actual:{city:h.destination,checkIn:h.check_in,checkOut:h.check_out,occupancy:h.occupancy,ambiguous:h.ambiguous_destination}}));
    const choices=(h.results||[]).filter(x=>x.hotel_id&&positive(x.total_price)&&x.currency==='EUR'&&Q.isPrivate({room_name:x.cheapest_offer_summary?.room})).slice(0,2);
    for(const x of choices){
     try{const detail=await hotel('get_hotel_offers',{hotel_id:x.hotel_id,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR'});
