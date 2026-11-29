@@ -12,23 +12,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Probe documented anonymous Kompare search
+      - name: Read public Kompare search for December travel profile
         run: |
           python3 - <<'PY'
-          import json, urllib.request, urllib.error, time
+          import json, urllib.request, urllib.error, time, datetime, re, collections
           url='https://api.kompare.io/search'
-          payload={'niche':'charter','market':'de','adults':1,'children':0,'transports':['flight_ham'],'sort':'price','order':'asc','limit':5}
-          t=time.monotonic()
-          try:
-              r=urllib.request.urlopen(urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'NaehenTravel-QA/1.0'},method='POST'),timeout=25)
-              v=json.load(r)
-              def shape(x,depth=0):
-                  if depth>4:return type(x).__name__
-                  if isinstance(x,dict):return {k:shape(y,depth+1) for k,y in list(x.items())[:60]}
-                  if isinstance(x,list):return {'count':len(x),'first_shape':shape(x[0],depth+1) if x else None}
-                  return type(x).__name__
-              print('SOURCE_PROBE '+json.dumps({'http':r.status,'ms':round((time.monotonic()-t)*1000),'shape':shape(v)}))
-          except urllib.error.HTTPError as e:
-              print('SOURCE_PROBE '+json.dumps({'http':e.code,'ms':round((time.monotonic()-t)*1000)}))
-              raise
+          airports=['dus','ams','fmo','cgn','dtm','haj','bre','ham','fra']
+          dates=[f'2026-12-{n:02d}' for n in range(1,32)]
+          private=re.compile(r'\b(einzelzimmer|doppelzimmer|single room|double room|twin room|private room|apartment|appartement|studio|suite)\b',re.I)
+          shared=re.compile(r'dorm|shared room|mehrbett|schlafsaal|gemeinschaftszimmer|bunk|bed in',re.I)
+          for market in ['de','nl']:
+              payload={'niche':'charter','market':market,'adults':1,'children':0,'transports':['flight_'+a for a in airports],'arrivalDates':dates,'durations':[4,5],'sort':'price','order':'asc','limit':20}
+              t=time.monotonic()
+              try:
+                  r=urllib.request.urlopen(urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Accept':'application/json','User-Agent':'NaehenTravel-QA/1.0'},method='POST'),timeout=25)
+                  v=json.load(r)
+                  offers=[x for h in v.get('results',[]) for x in h.get('travels',[])]
+                  valid=[]
+                  rejects=collections.Counter()
+                  for x in offers:
+                      try:
+                          a=datetime.date.fromisoformat(x['departureDate'][:10]); b=datetime.date.fromisoformat(x['arrivalDate'][:10])
+                          nights=(b-a).days
+                          if not (a.year==2026 and a.month==12 and b.year==2026 and b.month==12 and nights in [3,4]):rejects['dates_or_duration']+=1;continue
+                          if x.get('transport') not in payload['transports']:rejects['airport']+=1;continue
+                          if x.get('adults')!=1 or x.get('children')!=0:rejects['party']+=1;continue
+                          if x.get('currency')!='EUR' or not (0<x.get('price',0)<=350):rejects['budget']+=1;continue
+                          name=x.get('unitName') or ''
+                          if not private.search(name) or shared.search(name):rejects['room_unknown']+=1;continue
+                          if not x.get('isActive') or not x.get('url'):rejects['inactive']+=1;continue
+                          valid.append(x)
+                      except (KeyError,ValueError,TypeError):rejects['invalid_shape']+=1
+                  print('PROFILE_PROBE '+json.dumps({'market':market,'http':r.status,'ms':round((time.monotonic()-t)*1000),'total':v.get('total'),'sampled':len(offers),'candidate_count':len(valid),'rejects':dict(rejects),'date_examples':[{'departure':x.get('departureDate'),'arrival':x.get('arrivalDate'),'durationDays':x.get('durationDays'),'transport':x.get('transport')} for x in offers[:3]],'validation_timestamps':[x.get('latestValidationDate') for x in valid[:3]]}))
+              except urllib.error.HTTPError as e:
+                  print('PROFILE_PROBE '+json.dumps({'market':market,'http':e.code,'ms':round((time.monotonic()-t)*1000),'error':e.read().decode()[:300]}))
           PY
