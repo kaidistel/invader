@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {profile,normalizeFlights,joinRoom,search} from './split-engine.mjs';
+const p=profile({airports:['DUS','FRA','AMS'],start:'2026-12-01',end:'2026-12-31',min:3,max:4,budget:350,adults:1,destination:'ANY'});
+const raw={origin:'FRA',destination:'MIL',city:'Milan',price:72,currency:'EUR',price_scope:'per_adult',depart_date:'2026-12-05',return_date:'2026-12-08',outbound_departure_local:'2026-12-05T09:15:00+01:00',outbound_arrival_local:'2026-12-05T10:25:00+01:00',return_departure_local:'2026-12-08T07:00:00+01:00',return_arrival_local:'2026-12-08T08:20:00+01:00',nights_at_destination:3,relaxed:[],book_url:'https://example.com/flight'};
+const f=normalizeFlights({results:[raw]},p)[0];assert.equal(f.checkIn,'2026-12-05');assert.equal(normalizeFlights({results:[{...raw,origin:'BER'},{...raw,relaxed:['dates']},{...raw,currency:'USD'},{...raw,return_arrival_local:'2027-01-01T10:00:00+01:00'}]},p).length,0);
+const occupancy={adults:1,rooms:1,children:0},room={room_name:'Double room - Single use - Economy',availability:{status:'available'},on_request:false,price:{total:{amount:222.62,currency:'EUR'}},freshness:{source:'live',quoted_at:'2026-11-29T22:19:40Z'},booking_url:'https://example.com/hotel',occupancy};
+const detail={hotel:{name:'Test Hotel'},check_in:f.checkIn,check_out:f.checkOut,occupancy,offers:[room,{...room,room_name:'Bed in 6-bed dormitory'},{...room,room_name:'Standard'},{...room,on_request:true},{...room,freshness:{source:'cached'}},{...room,price:{total:{amount:500,currency:'EUR'}}}]};
+const rows=joinRoom(f,detail,p);assert.equal(rows.length,1);assert.equal(rows[0].price,294.62);assert.equal(rows[0].priceStatus,'indicative_flight_live_room');assert.equal(joinRoom(f,{...detail,check_in:'2026-12-06'},p).length,0);assert.throws(()=>profile({...p,adults:2}));console.log('Split engine privacy, date, budget and price provenance checks passed');
+if(process.argv.includes('--live')){
+ const r=await search({...p,airports:['DUS','AMS','FMO','CGN','DTM','HAJ','BRE','HAM','FRA']},{onResult:x=>console.log('MATCH '+JSON.stringify({destination:x.destination,origin:x.origin,hotel:x.hotelName,room:x.room,flight:x.flightPrice,stay:x.hotelPrice,total:x.price,priceStatus:x.priceStatus}))});
+ console.log('SPLIT_ENGINE_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,flightCandidates:r.flightCandidates,hotelSearches:r.hotelSearches,results:r.results.length,errors:r.errors}));assert.ok(r.results.length,'No qualifying flight + private room candidate');
+}
