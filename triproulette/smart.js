@@ -31,5 +31,38 @@ function diversify(p,all,history={},now=Date.now()){if(p.destination!=='ANY'||p.
 // Keep the pipeline moving in small increments; never exceed the quick-search cap.
 function extendFrontier(plan,issued,checked,backlog,p,offers,limit){if(!plan.enabled||quickEnough(p,offers)||limit>=plan.limit||issued<limit||issued-checked>1||backlog>=3)return limit;return Math.min(plan.limit,limit+Math.min(3,plan.limit-limit))}
 function roomOrder(rows,all,budget){const counts=new Map();for(const o of all)if(o.detail||o.detailPromise)counts.set(o.destination,(counts.get(o.destination)||0)+1);return rows.slice().sort((a,b)=>Number((a.summaryPrice??a.price)>budget)-Number((b.summaryPrice??b.price)>budget)||(counts.get(a.destination)||0)-(counts.get(b.destination)||0)||a.price-b.price)}
-const S={jobs,record,priority,key,quickPlan,quickEnough,quickNext,diversify,extendFrontier,roomOrder};root.TripSmart=S;if(typeof module==='object'&&module.exports)module.exports=S;
+// A provisional package price is a ranking signal, never proof that a cheaper room cannot exist.
+// Keep all deferred candidates for a later explicit/unrestricted pass.
+function verificationPlan(p,all,{budgetOnly=true,routeSearchOpen=true}={}){
+ const pending=all.filter(o=>o.searchId&&o.hotelId&&!o.detail&&!o.detailPromise&&!o.detailError);
+ if(p.destination!=='ANY'||p.searchMode==='full'||!budgetOnly)return {ready:pending,deferred:[]};
+ const budget=Number(p.budget),ready=[],deferred=[];
+ const hasAlternative=all.some(o=>o.privateRoom&&o.price>budget);
+ const activeAlternative=all.some(o=>o.detailPromise&&(o.summaryPrice??o.price)>budget);
+ const qualifying=all.some(o=>o.privateRoom&&o.price<=budget);
+ const within=pending.filter(o=>(o.summaryPrice??o.price)<=budget);
+ const above=pending.filter(o=>(o.summaryPrice??o.price)>budget).sort((a,b)=>(a.summaryPrice??a.price)-(b.summaryPrice??b.price));
+ ready.push(...within);
+ // At most one above-budget alternative while searching, and only when affordable candidates are absent.
+ // After route discovery, inspect up to two near-budget alternatives if there is no verified match.
+ const tried=all.filter(o=>(o.summaryPrice??o.price)>budget&&(o.detail||o.detailError||o.detailPromise)).length;
+ const allowance=routeSearchOpen?(!within.length&&!qualifying&&!hasAlternative&&!activeAlternative&&tried<2?1:0):(!qualifying?Math.max(0,2-tried):0);
+ ready.push(...above.slice(0,allowance));deferred.push(...above.slice(allowance));
+ return {ready,deferred}
+}
+// Spread the first route probes across the flexible calendar, not just the first departure day.
+// The full search order and all valid combinations are preserved.
+function calendarSpread(p,all,history={},now=Date.now()){
+ if(p.destination!=='ANY'||p.searchMode==='full'||all.length<2)return all;
+ const min=Date.parse(p.start),max=Date.parse(p.end),span=max-min;
+ if(!Number.isFinite(span)||span<10*86400000)return all;
+ const pool=new Map();for(const j of all){const k=j.origin+'|'+j.target[0];if(!pool.has(k))pool.set(k,[]);pool.get(k).push(j)}
+ const front=all.slice(0,12),rest=all.slice(),out=[],used=new Set();
+ const fractions=[0.1,0.42,0.64,0.23,0.78,0.5,0.35,0.86,0.17,0.59,0.72,0.28];
+ for(let i=0;i<front.length;i++){const j=front[i],choices=pool.get(j.origin+'|'+j.target[0]),desired=min+span*fractions[i];let best=null,bestScore=Infinity;
+ for(const x of choices){if(used.has(x))continue;const day=new Date(x.w[0]+'T00:00:00Z').getUTCDay();const dateDistance=Math.abs(Date.parse(x.w[0])-desired)/86400000;const score=dateDistance+([2,3].includes(day)?-1.5:0)+(Date.parse(x.w[1])-Date.parse(x.w[0]))/86400000*1.5+priority(x,p,history,now)*.05;if(score<bestScore){best=x;bestScore=score}}
+ if(best){used.add(best);out.push(best)}}
+ return [...out,...rest.filter(j=>!used.has(j))]
+}
+const S={jobs,record,priority,key,quickPlan,quickEnough,quickNext,diversify,extendFrontier,roomOrder,verificationPlan,calendarSpread};root.TripSmart=S;if(typeof module==='object'&&module.exports)module.exports=S;
 })(globalThis);
