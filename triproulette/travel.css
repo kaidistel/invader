@@ -16,3 +16,6 @@ main{max-width:1240px;margin:auto;padding:12px 26px 40px}.status{border-radius:1
 @media(max-width:360px){.destination-summary{grid-template-columns:56px minmax(0,1fr) auto 10px;gap:6px}.group-price strong{font-size:16px}.group-title{font-size:15px}.group-sub{font-size:9px}}
 
 .auto-search-note{margin-top:10px;border-radius:10px;background:#d7ff450b;border:1px solid #d7ff4528;color:#d7ff45;font-size:12px;padding:10px 12px;line-height:1.5}.auto-search-note[hidden]{display:none!important}
+
+/* Four accessible tabs; isolate Leaflet from the world atlas SVG sizing. */
+.world-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.world-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}.world-map .leaflet-container svg{width:auto;min-height:0;max-height:none}.world-location-preview .world-cost-row{gap:8px}.world-location-preview .world-cost-row span{min-width:0;overflow-wrap:anywhere}.world-location-preview .world-cost-row strong{white-space:nowrap}@media(max-width:480px){.world-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
