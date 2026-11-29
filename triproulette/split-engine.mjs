@@ -62,7 +62,7 @@ export async function search(input,{fetcher=fetch,onResult=()=>{}}={}){
  await Promise.all(candidates.map(async f=>{
   try{
    const h=await hotel('search_hotels',{destination:f.city,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR',max_total_price:p.budget-f.flightPrice,sort:'price',limit:20});
-   if(h.ambiguous_destination?.length||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay');
+   if(h.ambiguous_destination?.length||String(h.destination||'').normalize('NFKC').toLowerCase()!==f.city.normalize('NFKC').toLowerCase()||h.check_in!==f.checkIn||h.check_out!==f.checkOut||h.occupancy?.adults!==1||h.occupancy?.rooms!==1)throw Error('Unconfirmed destination/stay '+JSON.stringify({expected:{city:f.city,checkIn:f.checkIn,checkOut:f.checkOut,adults:1,rooms:1},actual:{city:h.destination,checkIn:h.check_in,checkOut:h.check_out,occupancy:h.occupancy,ambiguous:h.ambiguous_destination}}));
    const choices=(h.results||[]).filter(x=>x.hotel_id&&positive(x.total_price)&&x.currency==='EUR'&&Q.isPrivate({room_name:x.cheapest_offer_summary?.room})).slice(0,2);
    for(const x of choices){
     try{const detail=await hotel('get_hotel_offers',{hotel_id:x.hotel_id,check_in:f.checkIn,check_out:f.checkOut,adults:1,rooms:1,currency:'EUR'});
