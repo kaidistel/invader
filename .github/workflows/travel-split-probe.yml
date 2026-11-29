@@ -42,14 +42,27 @@ jobs:
                   tools=rpc('tools/list',{},2)
                   wanted={'search_flights','search_hotels','get_hotel_offers','search_destinations'}
                   print('SCHEMA_OK '+name,flush=True)
-                  args={'from':'airport:DUS,airport:CGN,airport:AMS,airport:FRA','to':'anywhere','earliest':'2026-12-01','latest':'2026-12-31','min_days':3,'max_days':4,'trip_length':'nights','arrive_by_latest':True,'fallback':False,'currency':'EUR','adults':1,'top_n':8,'sellers':False} if name=='whentofly' else {'destination':'Budapest','country':'HU','check_in':'2026-12-08','check_out':'2026-12-11','adults':1,'rooms':1,'currency':'EUR','max_total_price':250,'sort':'price','limit':3}
+                  args={'from':'airport:DUS,airport:CGN,airport:AMS,airport:FRA','to':'anywhere','earliest':'2026-12-01','latest':'2026-12-31','min_days':3,'max_days':4,'trip_length':'nights','arrive_by_latest':True,'fallback':False,'currency':'EUR','adults':1,'top_n':8,'sellers':False} if name=='whentofly' else {'destination':'Milan','country':'IT','check_in':'2026-12-05','check_out':'2026-12-08','adults':1,'rooms':1,'currency':'EUR','max_total_price':278,'sort':'price','limit':15}
                   t=time.monotonic()
                   res=rpc('tools/call',{'name':'search_flights' if name=='whentofly' else 'search_hotels','arguments':args},3)
                   data=res.get('structuredContent') or res
                   if not res.get('structuredContent') and res.get('content'):
                       try:data=json.loads(res['content'][0]['text'])
                       except Exception:pass
-                  print('LIVE_SAMPLE '+json.dumps({'source':name,'ms':round((time.monotonic()-t)*1000),'data':data},ensure_ascii=False)[:24000],flush=True)
+                  if name=='whentofly':
+                      print('FLIGHT_SAMPLE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'results':[{k:x.get(k) for k in ('origin','destination','city','price','depart_date','return_date','outbound_arrival_local','return_departure_local','nights_at_destination','currency')} for x in data.get('results',[])],'freshness':data.get('metadata',{}).get('freshness')}),flush=True)
+                  else:
+                      hotels=data.get('results',[])
+                      print('HOTEL_SAMPLE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'partial':data.get('partial'),'hotels':[{'name':h.get('name'),'total':h.get('total_price'),'room':h.get('cheapest_offer_summary',{}).get('room')} for h in hotels]},ensure_ascii=False),flush=True)
+                      choices=[h for h in hotels if not any(w in h.get('name','').lower() for w in ('hostel','dorm','ostello'))][:2]
+                      for i,h in enumerate(choices):
+                          t=time.monotonic()
+                          result=rpc('tools/call',{'name':'get_hotel_offers','arguments':{'hotel_id':h['hotel_id'],'check_in':'2026-12-05','check_out':'2026-12-08','adults':1,'rooms':1,'currency':'EUR'}},4+i)
+                          v=result.get('structuredContent') or result
+                          if not result.get('structuredContent') and result.get('content'):
+                              try:v=json.loads(result['content'][0]['text'])
+                              except Exception:pass
+                          print('ROOM_SAMPLE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'name':h['name'],'data':v},ensure_ascii=False)[:18000],flush=True)
               except Exception as e:print('PROBE_ERROR '+json.dumps({'source':name,'error':str(e)}),flush=True)
           with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
               list(ex.map(lambda t:probe(*t),[('whentofly','https://whentofly.io/mcp'),('obo','https://onebookingonline.com/mcp')]))
