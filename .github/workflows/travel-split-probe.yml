@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
+      - name: Check browser cross-origin access
+        run: |
+          for url in https://whentofly.io/mcp https://onebookingonline.com/mcp; do
+            echo "$url"
+            curl -sS -m 15 -D - -o /dev/null -X OPTIONS "$url" -H 'Origin: https://kaidistel.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type,mcp-protocol-version,mcp-session-id'
+          done
       - name: Discover documented public MCP tools
         run: |
           python3 - <<'PY'
