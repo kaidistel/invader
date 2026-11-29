@@ -1,7 +1,7 @@
 // Prototype: read-only, bounded flight + hotel combination engine.
 // No cache persisted. Never describes cached airfares as live or separate bookings as a package.
-import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url), Q=require('./quality.js');
+import './quality.js';
+const Q=globalThis.TripQuality;
 const day=86400000, iso=/^\d{4}-\d{2}-\d{2}$/;
 const daypart=s=>typeof s==='string'&&iso.test(s.slice(0,10))?s.slice(0,10):null;
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
