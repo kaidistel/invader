@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/split.js": {
+      "maxDuration": 60,
+      "supportsCancellation": true
+    }
+  }
+}

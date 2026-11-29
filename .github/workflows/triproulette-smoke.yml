@@ -43,6 +43,11 @@ jobs:
           node triproulette/test-themes.cjs
           node triproulette/test-quality.cjs
           node --check triproulette/server.mjs
+          node --check triproulette/split-ui.js
+          node --check triproulette/split-engine.mjs
+          node --check triproulette/api/split.js
+          node triproulette/test-split-engine.mjs
+          node triproulette/test-split-handler.mjs
       - name: Check local HTTP server
         run: |
           node triproulette/server.mjs &

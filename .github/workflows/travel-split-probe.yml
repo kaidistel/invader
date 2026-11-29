@@ -1,0 +1,24 @@
+name: Split travel engine validation
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/travel-split-probe.yml','triproulette/split-engine.mjs','triproulette/test-split-engine.mjs','triproulette/split-handler.mjs','triproulette/api/split.js','triproulette/split-ui.js','triproulette/test-split-handler.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: travel-split-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate matching and price provenance
+        run: node triproulette/test-split-engine.mjs
+      - name: Live individual travel prototype with nine airports
+        run: node triproulette/test-split-engine.mjs --live
