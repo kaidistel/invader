@@ -20,7 +20,7 @@ function createLimiter({max=4,budget=40,windowMs=60000,gap=200,now=Date.now}={})
  }
  return {acquire,stats:()=>({active,queued:queue.length,started:starts.filter(t=>now()-t<windowMs).length})}
 }
-function profileKey(p){return JSON.stringify([p.destination,p.airport.slice().sort(),p.start,p.end,+p.min,+p.max,+p.adults,!!p.school])}
+function profileKey(p){return JSON.stringify([p.destination,p.airport.slice().sort(),p.start,p.end,+p.min,+p.max,+p.adults])}
 
 function routeKey(o){return [o.origin,o.destination,o.start,o.end].join('|')}
 function offerKey(o){return routeKey(o)+'|'+o.hotelId}
