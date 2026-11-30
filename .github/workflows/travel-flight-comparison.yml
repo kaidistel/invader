@@ -1,0 +1,52 @@
+name: Live flight comparison probe
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/travel-flight-comparison.yml','triproulette/flight-compare.mjs','triproulette/test-flight-compare.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test public OctoTrip flight search
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, time, datetime
+          url='https://mcp.octotrip.app/flights/mcp'
+          headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','User-Agent':'NaehenTravel-QA/1.0'}
+          def rpc(method,params,id=None):
+              m={'jsonrpc':'2.0','method':method,'params':params}
+              if id is not None:m['id']=id
+              t=time.monotonic()
+              with urllib.request.urlopen(urllib.request.Request(url,data=json.dumps(m).encode(),headers=headers,method='POST'),timeout=25) as r:
+                  sid=r.headers.get('Mcp-Session-Id')
+                  if sid:headers['Mcp-Session-Id']=sid
+                  if id is None:return {}
+                  if 'text/event-stream' in r.headers.get('Content-Type',''):
+                      for line in r:
+                          if line.startswith(b'data:'):
+                              v=json.loads(line[5:])
+                              if v.get('id')==id:break
+                      else:raise ValueError('No matching SSE response')
+                  else:v=json.load(r)
+                  print('RPC',method,round((time.monotonic()-t)*1000),flush=True)
+                  if 'error' in v:raise ValueError(v['error'])
+                  return v['result']
+          init=rpc('initialize',{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'NaehenTravel-QA','version':'1.0'}},1)
+          headers['MCP-Protocol-Version']=init['protocolVersion']
+          rpc('notifications/initialized',{})
+          tools=rpc('tools/list',{},2)
+          print('SCHEMA '+json.dumps([{'name':x['name'],'schema':x['inputSchema']} for x in tools['tools']]),flush=True)
+          d=datetime.date.today()+datetime.timedelta(days=10)
+          args={'origin':'DUS','destination':'LON','departure_date':str(d),'return_date':str(d+datetime.timedelta(days=3)),'adults':1,'children':0,'infants':0,'trip_class':'Y','currency':'EUR','locale':'de'}
+          t=time.monotonic()
+          res=rpc('tools/call',{'name':'search','arguments':args},3)
+          data=res.get('structuredContent') or res
+          if not res.get('structuredContent') and res.get('content'):
+              try:data=json.loads(res['content'][0]['text'])
+              except Exception:pass
+          print('LIVE_COMPARE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'data':data},ensure_ascii=False)[:22000],flush=True)
+          PY
