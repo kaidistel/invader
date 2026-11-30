@@ -19,9 +19,9 @@ export function profile(input){
 export function normalizeFlights(data,p){
  return (Array.isArray(data?.results)?data.results:[]).flatMap(f=>{
  const checkIn=daypart(f.outbound_arrival_local),checkOut=daypart(f.return_departure_local),home=daypart(f.return_arrival_local),depart=daypart(f.outbound_departure_local);
- const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day,total=Math.round(f.price*p.adults*100)/100;
- if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||(p.mode==='flights'?total>p.budget:total>=p.budget)||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
- return [{origin:f.origin,destination:f.destination,city:f.city,country:countries[f.destination],depart,home,checkIn,checkOut,nights,flightPrice:total,pricePerAdult:f.price,adults:p.adults,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundDeparture:f.outbound_departure_local,outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local,returnArrival:f.return_arrival_local}];
+ const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day,total=Math.round(f.price*p.adults*100)/100,destination=Q.cityCode(f.destination);
+ if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&destination!==Q.cityCode(p.destination)||!f.city||!countries[destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||(p.mode==='flights'?total>p.budget:total>=p.budget)||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
+ return [{origin:f.origin,destination,destinationAirport:Q.isCityCode(f.destination)?null:f.destination,city:f.city,country:countries[destination],depart,home,checkIn,checkOut,nights,flightPrice:total,pricePerAdult:f.price,adults:p.adults,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundDeparture:f.outbound_departure_local,outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local,returnArrival:f.return_arrival_local}];
  }).sort((a,b)=>a.flightPrice-b.flightPrice);
 }
 export function joinRoom(f,data,p){
@@ -55,14 +55,14 @@ async function rpcClient(url,fetcher,signal){
  const init=await call('initialize',{protocolVersion:protocol,capabilities:{},clientInfo:{name:'NaehenTravel-QA',version:'1.0'}});protocol=init.protocolVersion||protocol;await call('notifications/initialized',{},true);
  return (name,args)=>call('tools/call',{name,arguments:args});
 }
-function flightArgs(p,g){return {from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
+function flightArgs(p,g){return {from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':Q.cityAirports(p.destination).map(x=>'airport:'+x).join(','),earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
 async function flightOnly(p,{fetcher,onResult,onProgress,signal}){
  const started=performance.now(),deadline=AbortSignal.timeout(30000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
  const flight=await rpcClient(endpoint.flight,fetcher,abort),groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
  const results=[],errors=[],seen=new Set();let firstMs=null,limited=false,checked=0;
  await Promise.allSettled(groups.map(async g=>{try{
   const data=await flight('search_flights',flightArgs(p,g));
-  for(const f of normalizeFlights(data,p)){if(abort.aborted)break;const key=[f.origin,f.destination,f.outboundDeparture,f.returnDeparture,f.flightUrl].join('|');if(seen.has(key))continue;seen.add(key);const r={...f,kind:'flight_only',priceStatus:'indicative_flight',flightSource:'WhenToFly',price:f.flightPrice};if(firstMs===null)firstMs=Math.round(performance.now()-started);results.push(r);onResult(r)}
+  for(const f of normalizeFlights(data,p)){if(abort.aborted)break;const key=[f.origin,f.destination,f.destinationAirport,f.outboundDeparture,f.returnDeparture,f.flightUrl].join('|');if(seen.has(key))continue;seen.add(key);const r={...f,kind:'flight_only',priceStatus:'indicative_flight',flightSource:'WhenToFly',price:f.flightPrice};if(firstMs===null)firstMs=Math.round(performance.now()-started);results.push(r);onResult(r)}
  }catch(e){if(/429|RATE_LIMITED/i.test(String(e.message)))limited=true;errors.push(String(e.message).slice(0,250))}finally{checked++;onProgress({phase:'flight',flightCandidates:results.length,batchesChecked:checked,batchesTotal:groups.length,hotelSearches:0})}}));
  return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:results.length,hotelSearches:0,hotelCalls:0,firstMs,totalMs:Math.round(performance.now()-started),errors,limited,partial:true,batchesChecked:checked,batchesTotal:groups.length};
 }
