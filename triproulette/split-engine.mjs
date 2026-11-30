@@ -11,16 +11,17 @@ const countries=Object.fromEntries(Object.entries({MA:'RAK AGA RBA FEZ CMN',TR:'
 const endpoint={flight:'https://whentofly.io/mcp',hotel:'https://onebookingonline.com/mcp'};
 export function profile(input){
  if(!input||typeof input!=='object'||!Array.isArray(input.airports))throw Error('Invalid profile');
- const p={start:input.start,end:input.end,destination:input.destination||'ANY',airports:[...new Set(input.airports)],min:Number(input.min),max:Number(input.max),budget:Number(input.budget),adults:Number(input.adults)};
- if(!iso.test(p.start)||!iso.test(p.end)||!Number.isFinite(Date.parse(p.start))||!Number.isFinite(Date.parse(p.end))||Date.parse(p.end)-Date.parse(p.start)>31*day||Date.parse(p.end)<=Date.parse(p.start)||p.airports.length<1||p.airports.length>12||p.airports.some(x=>!(/^[A-Z]{3}$/).test(x))||!Number.isInteger(p.min)||!Number.isInteger(p.max)||p.min<1||p.max<p.min||p.max>30||!positive(p.budget)||p.budget>100000||!(p.destination==='ANY'||Object.hasOwn(countries,p.destination))||p.adults!==1)throw Error('Invalid profile or unsupported occupancy (prototype: one adult)');
+ const mode=input.mode??'individual';if(!['individual','flights'].includes(mode))throw Error('Invalid search mode');
+ const p={mode,start:input.start,end:input.end,destination:input.destination||'ANY',airports:[...new Set(input.airports)],min:Number(input.min),max:Number(input.max),budget:Number(input.budget),adults:Number(input.adults)};
+ if(!iso.test(p.start)||!iso.test(p.end)||!Number.isFinite(Date.parse(p.start))||!Number.isFinite(Date.parse(p.end))||Date.parse(p.end)-Date.parse(p.start)>31*day||Date.parse(p.end)<=Date.parse(p.start)||p.airports.length<1||p.airports.length>12||p.airports.some(x=>!(/^[A-Z]{3}$/).test(x))||!Number.isInteger(p.min)||!Number.isInteger(p.max)||p.min<1||p.max<p.min||p.max>30||!positive(p.budget)||p.budget>100000||!(p.destination==='ANY'||Object.hasOwn(countries,p.destination))||!(p.mode==='flights'?[1,2].includes(p.adults):p.adults===1))throw Error('Invalid profile or unsupported occupancy');
  return p;
 }
 export function normalizeFlights(data,p){
  return (Array.isArray(data?.results)?data.results:[]).flatMap(f=>{
  const checkIn=daypart(f.outbound_arrival_local),checkOut=daypart(f.return_departure_local),home=daypart(f.return_arrival_local),depart=daypart(f.outbound_departure_local);
- const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day;
- if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||f.price>=p.budget||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
- return [{origin:f.origin,destination:f.destination,city:f.city,country:countries[f.destination],depart,home,checkIn,checkOut,nights,flightPrice:f.price,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local}];
+ const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day,total=Math.round(f.price*p.adults*100)/100;
+ if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||(p.mode==='flights'?total>p.budget:total>=p.budget)||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
+ return [{origin:f.origin,destination:f.destination,city:f.city,country:countries[f.destination],depart,home,checkIn,checkOut,nights,flightPrice:total,pricePerAdult:f.price,adults:p.adults,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundDeparture:f.outbound_departure_local,outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local,returnArrival:f.return_arrival_local}];
  }).sort((a,b)=>a.flightPrice-b.flightPrice);
 }
 export function joinRoom(f,data,p){
@@ -54,8 +55,20 @@ async function rpcClient(url,fetcher,signal){
  const init=await call('initialize',{protocolVersion:protocol,capabilities:{},clientInfo:{name:'NaehenTravel-QA',version:'1.0'}});protocol=init.protocolVersion||protocol;await call('notifications/initialized',{},true);
  return (name,args)=>call('tools/call',{name,arguments:args});
 }
+function flightArgs(p,g){return {from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
+async function flightOnly(p,{fetcher,onResult,onProgress,signal}){
+ const started=performance.now(),deadline=AbortSignal.timeout(30000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
+ const flight=await rpcClient(endpoint.flight,fetcher,abort),groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
+ const results=[],errors=[],seen=new Set();let firstMs=null,limited=false,checked=0;
+ await Promise.allSettled(groups.map(async g=>{try{
+  const data=await flight('search_flights',flightArgs(p,g));
+  for(const f of normalizeFlights(data,p)){if(abort.aborted)break;const key=[f.origin,f.destination,f.outboundDeparture,f.returnDeparture,f.flightUrl].join('|');if(seen.has(key))continue;seen.add(key);const r={...f,kind:'flight_only',priceStatus:'indicative_flight',flightSource:'WhenToFly',price:f.flightPrice};if(firstMs===null)firstMs=Math.round(performance.now()-started);results.push(r);onResult(r)}
+ }catch(e){if(/429|RATE_LIMITED/i.test(String(e.message)))limited=true;errors.push(String(e.message).slice(0,250))}finally{checked++;onProgress({phase:'flight',flightCandidates:results.length,batchesChecked:checked,batchesTotal:groups.length,hotelSearches:0})}}));
+ return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:results.length,hotelSearches:0,hotelCalls:0,firstMs,totalMs:Math.round(performance.now()-started),errors,limited,partial:true,batchesChecked:checked,batchesTotal:groups.length};
+}
 export async function search(input,{fetcher=fetch,onResult=()=>{},onProgress=()=>{},signal}={}){
- const p=profile(input),errors=[],flights=[],results=[],started=performance.now();
+ const p=profile(input);if(p.mode==='flights')return flightOnly(p,{fetcher,onResult,onProgress,signal});
+ const errors=[],flights=[],results=[],started=performance.now();
  const deadline=AbortSignal.timeout(55000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
  let first=null,limited=false,hotelSearches=0,hotelCalls=0;const attempted=[];
  const [flight,hotel]=await Promise.all([rpcClient(endpoint.flight,fetcher,abort),rpcClient(endpoint.hotel,fetcher,abort)]);
@@ -89,7 +102,7 @@ export async function search(input,{fetcher=fetch,onResult=()=>{},onProgress=()=
  function launch(f){seen.add(f.destination);pending.push(inspect(f))}
  await Promise.allSettled(groups.map(async g=>{
   try{
-   const data=await flight('search_flights',{from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:1,top_n:12,sellers:false});
+   const data=await flight('search_flights',flightArgs(p,g));
    const rows=normalizeFlights(data,p);flights.push(...rows);onProgress({phase:'flight',flightCandidates:flights.length,hotelSearches});
    if(!pending.length&&rows.length&&!limited&&!abort.aborted){const early=rows.filter(f=>economical.has(f.destination)).sort((a,b)=>rank(a)-rank(b))[0];if(early)launch(early)}
   }catch(e){failed(e)}
