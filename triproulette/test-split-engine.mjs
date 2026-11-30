@@ -10,3 +10,14 @@ if(process.argv.includes('--live')){
  const r=await search({...p,airports:['DUS','AMS','FMO','CGN','DTM','HAJ','BRE','HAM','FRA']},{onResult:x=>console.log('MATCH '+JSON.stringify({destination:x.destination,origin:x.origin,hotel:x.hotelName,room:x.room,flight:x.flightPrice,stay:x.hotelPrice,total:x.price,priceStatus:x.priceStatus}))});
  console.log('SPLIT_ENGINE_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,flightCandidates:r.flightCandidates,hotelSearches:r.hotelSearches,results:r.results.length,errors:r.errors,attempted:r.attempted,hotelCalls:r.hotelCalls}));assert.ok(r.results.length,'No qualifying flight + private room candidate');
 }
+
+const fp=profile({...p,mode:'flights',adults:2,budget:144});assert.equal(normalizeFlights({results:[raw]},fp)[0].flightPrice,144);assert.equal(normalizeFlights({results:[raw]},{...fp,budget:143.99}).length,0);assert.throws(()=>profile({...p,mode:'unknown'}));
+const requests=[],out=[];
+const stub=async(url,opt)=>{assert.equal(url,'https://whentofly.io/mcp','flight-only must never contact hotel provider');const m=JSON.parse(opt.body);requests.push(m);if(m.method==='notifications/initialized')return new Response(null,{status:202});let data;if(m.method==='initialize')data={protocolVersion:'2025-03-26'};else {assert.equal(m.params.name,'search_flights');assert.equal(m.params.arguments.adults,2);assert.equal(m.params.arguments.to,'MIL');data={structuredContent:{results:[raw,raw,{...raw,price:200},{...raw,destination:'LON'}]}}}return Response.json({jsonrpc:'2.0',id:m.id,result:data})};
+const flightResult=await search({...fp,destination:'MIL',airports:['DUS','FRA','AMS','CGN','HAM']},{fetcher:stub,onResult:r=>out.push(r)});
+assert.equal(flightResult.hotelCalls,0);assert.equal(flightResult.hotelSearches,0);assert.equal(requests.filter(x=>x.method==='tools/call').length,2);assert.equal(out.length,1);assert.equal(out[0].kind,'flight_only');assert.equal(out[0].price,144);assert.equal(out[0].hotelPrice,undefined);assert.equal(flightResult.results.length,1);console.log('Flight-only mode: no hotel requests, batched airports, exact destination, total budget, deduplication and price labels passed');
+if(process.argv.includes('--flights-live')){
+ const start=new Date(Date.now()+86400000).toISOString().slice(0,10),end=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+ const r=await search({...p,start,end,mode:'flights',airports:['DUS','AMS','FMO','CGN','DTM','HAJ','BRE','HAM','FRA']});
+ assert.equal(r.hotelCalls,0);assert.ok(r.results.length,'No qualifying flight-only results');console.log('FLIGHT_ONLY_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,results:r.results.length,hotelCalls:r.hotelCalls,batchesChecked:r.batchesChecked,errors:r.errors,cheapest:r.results[0].price,origin:r.results[0].origin,destination:r.results[0].destination}));
+}
