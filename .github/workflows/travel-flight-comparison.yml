@@ -40,4 +40,14 @@ jobs:
           rpc('notifications/initialized',{})
           tools=rpc('tools/list',{},2)
           print('SCHEMA '+json.dumps([{'name':x['name'],'schema':x['inputSchema']} for x in tools['tools']]),flush=True)
+          d=datetime.date.today()+datetime.timedelta(days=9)
+          fmt=lambda d:d.strftime('%d/%m/%Y')
+          args={'flyFrom':'DUS','flyTo':'LON','departureDate':fmt(d),'returnDate':fmt(d+datetime.timedelta(days=3)),'adults':1,'children':0,'infants':0,'cabinClass':'M','currency':'EUR','locale':'de','allow_self_transfer':False,'allow_diff_airport_connection':False,'sort':'price'}
+          t=time.monotonic()
+          res=rpc('tools/call',{'name':'search-flight','arguments':args},3)
+          data=res.get('structuredContent') or res
+          if not res.get('structuredContent') and res.get('content'):
+              try:data=json.loads(res['content'][0]['text'])
+              except Exception:pass
+          print('KIWI_LIVE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'data':data},ensure_ascii=False)[:32000],flush=True)
           PY
