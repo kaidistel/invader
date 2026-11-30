@@ -23,6 +23,8 @@ jobs:
       - name: Live individual travel prototype with nine airports
         run: node triproulette/test-split-engine.mjs --live
       - name: Live flight-only search with nine airports
+        if: ${{ !cancelled() }}
         run: node triproulette/test-split-engine.mjs --flights-live
       - name: Live Cairo metropolitan airport search
+        if: ${{ !cancelled() }}
         run: node triproulette/test-split-engine.mjs --metro-live
