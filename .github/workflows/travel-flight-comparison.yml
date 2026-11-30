@@ -11,11 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Test public OctoTrip flight search
+      - name: Discover official Kiwi.com flight search schema
         run: |
           python3 - <<'PY'
           import json, urllib.request, time, datetime
-          url='https://mcp.octotrip.app/flights/mcp'
+          url='https://mcp.kiwi.com'
           headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','User-Agent':'NaehenTravel-QA/1.0'}
           def rpc(method,params,id=None):
               m={'jsonrpc':'2.0','method':method,'params':params}
@@ -40,13 +40,4 @@ jobs:
           rpc('notifications/initialized',{})
           tools=rpc('tools/list',{},2)
           print('SCHEMA '+json.dumps([{'name':x['name'],'schema':x['inputSchema']} for x in tools['tools']]),flush=True)
-          d=datetime.date.today()+datetime.timedelta(days=10)
-          args={'origin':'DUS','destination':'LON','departure_date':str(d),'return_date':str(d+datetime.timedelta(days=3)),'adults':1,'children':0,'infants':0,'trip_class':'Y','currency':'EUR','locale':'de'}
-          t=time.monotonic()
-          res=rpc('tools/call',{'name':'search','arguments':args},3)
-          data=res.get('structuredContent') or res
-          if not res.get('structuredContent') and res.get('content'):
-              try:data=json.loads(res['content'][0]['text'])
-              except Exception:pass
-          print('LIVE_COMPARE '+json.dumps({'ms':round((time.monotonic()-t)*1000),'data':data},ensure_ascii=False)[:22000],flush=True)
           PY
