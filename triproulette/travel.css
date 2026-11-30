@@ -38,3 +38,15 @@ main{max-width:1240px;margin:auto;padding:12px 26px 40px}.status{border-radius:1
 
 /* Three search choices, shared budget and date inputs. */
 #profile>.actions{grid-template-columns:repeat(3,minmax(0,1fr)) auto}#flightStart{min-height:47px;font-size:14px}#splitOffers .flight-only-card .world-cost-row{align-items:flex-start}#splitOffers .flight-only-card .world-cost-row strong{white-space:normal;text-align:right}#splitOffers .flight-only-card .flight-time{font-size:12px;line-height:1.55}#splitOffers .flight-only-card .price-value{margin:8px 0} @media(max-width:740px){#profile>.actions{grid-template-columns:minmax(0,1fr) auto}#profile #flightStart{grid-column:1/-1;grid-row:3}}
+
+/* Use the exact same destination cards, flight rows and grouped layout in flight-only mode. */
+#offers.split-active>.status,#offers.split-active>.toolbar,#offers.split-active>.result-controls,#offers.split-active>#liveResults{display:none!important}
+#splitOffers #flightControls[hidden],#splitOffers #flightMetrics[hidden]{display:none!important}
+#splitOffers.flight-mode .deal-card.themed-card{display:grid;grid-template-columns:minmax(185px,25%) minmax(0,1fr) 178px}
+#splitOffers.flight-mode .deal-body{padding:16px}
+#splitOffers.flight-mode .flight-time{font-size:inherit;line-height:inherit}
+#splitOffers.flight-mode .price-value{margin:0}
+#splitOffers.flight-mode .destination-offers .deal-card{grid-template-columns:minmax(130px,20%) minmax(0,1fr) 160px}
+#flightMetrics{margin-top:10px;border:1px solid #293547;background:#111722;border-radius:16px;padding:12px}#flightProgress{width:100%;height:5px}
+@media(max-width:1020px){#splitOffers.flight-mode .deal-card.themed-card{grid-template-columns:minmax(150px,23%) minmax(0,1fr) 150px}}
+@media(max-width:740px){#splitOffers.flight-mode .deal-card.themed-card{display:flex;flex-direction:column}#splitOffers.flight-mode .deal-body{padding:12px}}
