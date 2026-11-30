@@ -22,3 +22,5 @@ jobs:
         run: node triproulette/test-split-engine.mjs
       - name: Live individual travel prototype with nine airports
         run: node triproulette/test-split-engine.mjs --live
+      - name: Live flight-only search with nine airports
+        run: node triproulette/test-split-engine.mjs --flights-live
