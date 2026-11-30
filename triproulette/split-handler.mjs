@@ -19,7 +19,7 @@ export async function handleSplit(req,res,{local=false,run=search}={}){
   if(!b||JSON.stringify(b).length>4096)throw Error('Invalid request');
   p=profile(b);const today=new Date().toISOString().slice(0,10);
   if(p.start<today||Date.parse(p.end)-Date.parse(today)>365*86400000)throw Error('Invalid travel dates');
- }catch{return json(400,{error:'Ungültiges Suchprofil. Individualreisen unterstützen aktuell eine Person und maximal 31 Tage.'})}
+ }catch{return json(400,{error:'Ungültiges Suchprofil. Nur Flüge: 1–2 Personen; Individualreisen: eine Person. Maximal 31 Tage.'})}
  const now=Date.now(),date=new Date(now).toISOString().slice(0,10);if(date!==dayKey){dayKey=date;dayStarts=0}
  if(active||now-lastStart<60000||dayStarts>=16){res.setHeader('Retry-After',String(dayStarts>=16?86400:Math.max(1,Math.ceil((lastStart+60000-now)/1000))));return json(429,{error:'Kostenloses Suchlimit erreicht. Bitte später erneut versuchen.'})}
  active=true;lastStart=now;dayStarts++;
