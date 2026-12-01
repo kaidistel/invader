@@ -1,0 +1,11 @@
+create table public.bet_wallets(user_id uuid primary key references auth.users(id) on delete cascade,balance numeric(14,2) not null default 1000 check(balance>=0));
+create table public.bet_markets(id uuid primary key default gen_random_uuid(),park text not null,ride_id integer not null,ride_name text not null,threshold integer not null check(threshold>=0),observed_wait integer not null,observed_at timestamptz not null,closes_at timestamptz not null,settles_at timestamptz not null,over_odds numeric(6,2) not null check(over_odds>=1),under_odds numeric(6,2) not null check(under_odds>=1),status text not null default 'open' check(status in ('open','over','under','void')),result_wait integer,unique(park,ride_id,settles_at),check(closes_at<settles_at));
+create table public.bet_tickets(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,stake numeric(10,2) not null check(stake>0),picks jsonb not null,payout numeric(14,2) not null default 0,status text not null default 'open' check(status in ('open','won','lost','void')),created_at timestamptz not null default now());
+alter table public.bet_wallets enable row level security;alter table public.bet_markets enable row level security;alter table public.bet_tickets enable row level security;
+revoke all on public.bet_wallets,public.bet_markets,public.bet_tickets from anon,authenticated;
+grant select on public.bet_markets to anon,authenticated;grant select on public.bet_wallets,public.bet_tickets to authenticated;
+grant all on public.bet_wallets,public.bet_markets,public.bet_tickets to service_role;
+create policy bet_wallet_read on public.bet_wallets for select to authenticated using((select auth.uid())=user_id);
+create policy bet_ticket_read on public.bet_tickets for select to authenticated using((select auth.uid())=user_id);
+create policy bet_market_read on public.bet_markets for select to anon,authenticated using(true);
+create index bet_tickets_user_idx on public.bet_tickets(user_id);create index bet_market_due_idx on public.bet_markets(status,settles_at);
