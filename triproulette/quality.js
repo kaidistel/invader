@@ -25,5 +25,24 @@ function extras(f){
  for(let i=0;i<segments.length-1;i++){const a=segments[i],b=segments[i+1];if(a.to&&a.to===b.from&&!layovers.some(l=>l.airport===a.to))layovers.push({airport:a.to,minutes:timediff(a.arrival,b.departure)})}
  return {segments,layovers,aircraft:aircraft(f)}
 }
-const q={isPrivate,privateRooms,extras,timediff};root.TripQuality=q;if(typeof module==='object'&&module.exports)module.exports=q;
+// Passenger airports serving the same city/market. Keep nearby airports distinct from the city's
+// actual airport code. This curated catalog is not a guarantee of current scheduled service.
+// Secondary airports are never added to departure selections automatically.
+const metro=Object.freeze({
+ CAI:['CAI','SPX','CCE'], IST:['IST','SAW'], LON:['LHR','LGW','STN','LTN','LCY','SEN'],
+ PAR:['CDG','ORY','BVA'], MIL:['MXP','LIN','BGY'], ROM:['FCO','CIA'],
+ NYC:['JFK','EWR','LGA','SWF'], YTO:['YYZ','YTZ','YHM'], STO:['ARN','BMA','NYO','VST'],
+ OSL:['OSL','TRF'], BKK:['BKK','DMK'], WAW:['WAW','WMI'], BCN:['BCN','GRO','REU'],
+ DXB:['DXB','DWC'], BAK:['GYD'], AMM:['AMM','ADJ'], NBO:['NBO','WIL'],
+ TUN:['TUN'], FNC:['FNC'], TFS:['TFS','TFN']
+});
+const cityOnly=new Set(['LON','PAR','MIL','ROM','NYC','YTO','STO','BAK']);
+const airportToCity=new Map(Object.entries(metro).flatMap(([city,airports])=>airports.map(airport=>[airport,city])));
+const cityCode=code=>airportToCity.get(code)||code;
+const cityAirports=code=>{const key=cityCode(code);return [...(Object.hasOwn(metro,key)?metro[key]:[key])]};
+const isCityCode=code=>cityOnly.has(code);
+// Legacy package API supports metropolitan IATA codes. Keep these in one search;
+// for cities with a primary airport code, explicitly search each alternate as well.
+const packageAirports=code=>isCityCode(code)?[code]:cityAirports(code);
+const q={isPrivate,privateRooms,extras,timediff,cityCode,cityAirports,isCityCode,packageAirports};root.TripQuality=q;if(typeof module==='object'&&module.exports)module.exports=q;
 })(globalThis);

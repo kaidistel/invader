@@ -13,11 +13,23 @@ if(process.argv.includes('--live')){
 
 const fp=profile({...p,mode:'flights',adults:2,budget:144});assert.equal(normalizeFlights({results:[raw]},fp)[0].flightPrice,144);assert.equal(normalizeFlights({results:[raw]},{...fp,budget:143.99}).length,0);assert.throws(()=>profile({...p,mode:'unknown'}));
 const requests=[],out=[];
-const stub=async(url,opt)=>{assert.equal(url,'https://whentofly.io/mcp','flight-only must never contact hotel provider');const m=JSON.parse(opt.body);requests.push(m);if(m.method==='notifications/initialized')return new Response(null,{status:202});let data;if(m.method==='initialize')data={protocolVersion:'2025-03-26'};else {assert.equal(m.params.name,'search_flights');assert.equal(m.params.arguments.adults,2);assert.equal(m.params.arguments.to,'MIL');data={structuredContent:{results:[raw,raw,{...raw,price:200},{...raw,destination:'LON'}]}}}return Response.json({jsonrpc:'2.0',id:m.id,result:data})};
+const stub=async(url,opt)=>{assert.equal(url,'https://whentofly.io/mcp','flight-only must never contact hotel provider');const m=JSON.parse(opt.body);requests.push(m);if(m.method==='notifications/initialized')return new Response(null,{status:202});let data;if(m.method==='initialize')data={protocolVersion:'2025-03-26'};else {assert.equal(m.params.name,'search_flights');assert.equal(m.params.arguments.adults,2);assert.equal(m.params.arguments.to,'airport:MXP,airport:LIN,airport:BGY');data={structuredContent:{results:[raw,raw,{...raw,price:200},{...raw,destination:'LON'}]}}}return Response.json({jsonrpc:'2.0',id:m.id,result:data})};
 const flightResult=await search({...fp,destination:'MIL',airports:['DUS','FRA','AMS','CGN','HAM']},{fetcher:stub,onResult:r=>out.push(r)});
 assert.equal(flightResult.hotelCalls,0);assert.equal(flightResult.hotelSearches,0);assert.equal(requests.filter(x=>x.method==='tools/call').length,2);assert.equal(out.length,1);assert.equal(out[0].kind,'flight_only');assert.equal(out[0].price,144);assert.equal(out[0].hotelPrice,undefined);assert.equal(flightResult.results.length,1);console.log('Flight-only mode: no hotel requests, batched airports, exact destination, total budget, deduplication and price labels passed');
 if(process.argv.includes('--flights-live')){
  const start=new Date(Date.now()+86400000).toISOString().slice(0,10),end=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
  const r=await search({...p,start,end,mode:'flights',airports:['DUS','AMS','FMO','CGN','DTM','HAJ','BRE','HAM','FRA']});
  assert.equal(r.hotelCalls,0);assert.ok(r.results.length,'No qualifying flight-only results');console.log('FLIGHT_ONLY_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,results:r.results.length,hotelCalls:r.hotelCalls,batchesChecked:r.batchesChecked,errors:r.errors,cheapest:r.results[0].price,origin:r.results[0].origin,destination:r.results[0].destination}));
+}
+
+const cp=profile({...p,mode:'flights',destination:'CAI',airports:['FRA']});
+const ca={...raw,destination:'CAI',city:'Cairo'},sp={...raw,destination:'SPX',city:'Giza',price:80,book_url:'https://example.com/spx'};
+const normalized=normalizeFlights({results:[ca,sp,{...raw,destination:'HRG'}]},cp);assert.equal(normalized.length,2);assert.deepEqual(normalized.map(x=>[x.destination,x.destinationAirport,x.country]),[['CAI','CAI','EG'],['CAI','SPX','EG']]);
+const mil=normalizeFlights({results:[{...raw,destination:'BGY'}]},profile({...p,destination:'MIL'}))[0];assert.equal(mil.destination,'MIL');assert.equal(mil.destinationAirport,'BGY');assert.equal(f.destinationAirport,null);
+const calls=[];const cairo=await search(cp,{fetcher:async(url,opt)=>{assert.equal(url,'https://whentofly.io/mcp');const m=JSON.parse(opt.body);if(m.method==='notifications/initialized')return new Response(null,{status:202});let data={protocolVersion:'2025-03-26'};if(m.method==='tools/call'){calls.push(m.params.arguments.to);data={structuredContent:{results:[ca,sp]}}}return Response.json({jsonrpc:'2.0',id:m.id,result:data})}});
+assert.deepEqual(calls,['airport:CAI,airport:SPX,airport:CCE']);assert.equal(cairo.results.length,2);assert.equal(cairo.hotelCalls,0);console.log('Metro search: all destination airports in one call; city grouping, airport identity and strict destination matching passed');
+if(process.argv.includes('--metro-live')){
+ const start=new Date(Date.now()+86400000).toISOString().slice(0,10),end=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+ const r=await search({...cp,start,end,budget:350,airports:['DUS','AMS','FRA','HAM','BER','CGN','HAJ','BRE','FMO']});
+ console.log('METRO_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,results:r.results.length,airports:[...new Set(r.results.map(x=>x.destinationAirport))],batches:r.batchesChecked,errors:r.errors}));assert.equal(r.errors.length,0);assert.ok(r.results.every(x=>x.destination==='CAI'));assert.equal(r.hotelCalls,0);
 }
