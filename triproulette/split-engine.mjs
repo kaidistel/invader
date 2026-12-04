@@ -7,7 +7,7 @@ const daypart=s=>typeof s==='string'&&iso.test(s.slice(0,10))?s.slice(0,10):null
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 const https=s=>{try{return new URL(s).protocol==='https:'?s:null}catch{return null}};
 // Explicit IATA destination-to-country map: unknown destinations are rejected rather than guessed.
-const countries=Object.fromEntries(Object.entries({MA:'RAK AGA RBA FEZ CMN',TR:'IST SAW AYT',MT:'MLA',ES:'AGP BCN PMI SVQ MAD ALC VLC TFS LPA TFN',TN:'TUN DJE',EG:'CAI HRG SSH',HU:'BUD',AL:'TIA',BG:'SOF',PT:'OPO FNC LIS FAO',GR:'ATH SKG HER',IT:'ROM FCO CIA MIL MXP LIN BGY NAP CTA VCE TSF BLQ PSA BRI',JO:'AMM',GE:'TBS',RS:'BEG',PL:'KRK WAW WMI GDN WRO KTW',GB:'LON LHR LGW STN LTN LCY MAN EDI BHX BRS',IE:'DUB',LV:'RIX',LT:'VNO',CZ:'PRG',AT:'VIE',FR:'PAR CDG ORY BVA NCE MRS LYS',CY:'LCA PFO',MK:'SKP',AM:'EVN',IS:'KEF',NO:'OSL TRF',DK:'CPH',SE:'STO ARN NYO GOT',FI:'HEL',EE:'TLL',AE:'DXB AUH',OM:'MCT',QA:'DOH',SA:'JED',AZ:'BAK',US:'NYC JFK EWR LGA BOS',CA:'YTO YYZ YTZ',TH:'BKK DMK',IN:'DEL',ZA:'CPT',KE:'NBO',SN:'DSS',BE:'BRU CRL',NL:'AMS EIN',CH:'ZRH GVA BSL',RO:'OTP CLJ',HR:'ZAG SPU DBV',BA:'SJJ',ME:'TGD TIV',SK:'BTS',SI:'LJU',LU:'LUX',DE:'BER HAM FRA DUS CGN MUC FMO DTM BRE HAJ NUE STR'}).flatMap(([country,codes])=>codes.split(' ').map(code=>[code,country])));
+const countries=Object.fromEntries(Object.entries({MA:'RAK AGA RBA FEZ CMN',TR:'IST SAW AYT',MT:'MLA',ES:'AGP BCN PMI SVQ MAD ALC VLC TFS LPA TFN',TN:'TUN DJE',EG:'CAI SPX HRG SSH',HU:'BUD',AL:'TIA',BG:'SOF',PT:'OPO FNC LIS FAO',GR:'ATH SKG HER',IT:'ROM FCO CIA MIL MXP LIN BGY NAP CTA VCE TSF BLQ PSA BRI',JO:'AMM',GE:'TBS',RS:'BEG',PL:'KRK WAW WMI GDN WRO KTW',GB:'LON LHR LGW STN LTN LCY SEN MAN EDI BHX BRS',IE:'DUB',LV:'RIX',LT:'VNO',CZ:'PRG',AT:'VIE',FR:'PAR CDG ORY BVA NCE MRS LYS',CY:'LCA PFO',MK:'SKP',AM:'EVN',IS:'KEF',NO:'OSL TRF',DK:'CPH',SE:'STO ARN NYO GOT',FI:'HEL',EE:'TLL',AE:'DXB AUH',OM:'MCT',QA:'DOH',SA:'JED',AZ:'BAK',US:'NYC JFK EWR LGA BOS',CA:'YTO YYZ YTZ',TH:'BKK DMK',IN:'DEL',ZA:'CPT',KE:'NBO',SN:'DSS',BE:'BRU CRL',NL:'AMS EIN',CH:'ZRH GVA BSL',RO:'OTP CLJ',HR:'ZAG SPU DBV',BA:'SJJ',ME:'TGD TIV',SK:'BTS',SI:'LJU',LU:'LUX',DE:'BER HAM FRA DUS CGN MUC FMO DTM BRE HAJ NUE STR'}).flatMap(([country,codes])=>codes.split(' ').map(code=>[code,country])));
 const endpoint={flight:'https://whentofly.io/mcp',hotel:'https://onebookingonline.com/mcp'};
 export function profile(input){
  if(!input||typeof input!=='object'||!Array.isArray(input.airports))throw Error('Invalid profile');
@@ -20,7 +20,7 @@ export function normalizeFlights(data,p){
  return (Array.isArray(data?.results)?data.results:[]).flatMap(f=>{
  const checkIn=daypart(f.outbound_arrival_local),checkOut=daypart(f.return_departure_local),home=daypart(f.return_arrival_local),depart=daypart(f.outbound_departure_local);
  const nights=(Date.parse(checkOut)-Date.parse(checkIn))/day,total=Math.round(f.price*p.adults*100)/100;
- if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!(/^[A-Z]{3}$/).test(f.destination)||p.destination&&p.destination!=='ANY'&&f.destination!==p.destination||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||(p.mode==='flights'?total>p.budget:total>=p.budget)||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
+ if(!checkIn||!checkOut||!home||!depart||depart!==f.depart_date||checkOut!==f.return_date||depart<p.start||home>p.end||nights<p.min||nights>p.max||nights!==f.nights_at_destination||!p.airports.includes(f.origin)||!Q.matchesDestination(p.destination,f.destination)||!f.city||!countries[f.destination]||f.currency!=='EUR'||f.price_scope!=='per_adult'||!positive(f.price)||(p.mode==='flights'?total>p.budget:total>=p.budget)||!Array.isArray(f.relaxed)||f.relaxed.length||!https(f.book_url))return [];
  return [{origin:f.origin,destination:f.destination,city:f.city,country:countries[f.destination],depart,home,checkIn,checkOut,nights,flightPrice:total,pricePerAdult:f.price,adults:p.adults,flightUrl:f.book_url,airline:f.airline_name||f.airline||'',flightFreshness:'cached_indicator',outboundDeparture:f.outbound_departure_local,outboundArrival:f.outbound_arrival_local,returnDeparture:f.return_departure_local,returnArrival:f.return_arrival_local}];
  }).sort((a,b)=>a.flightPrice-b.flightPrice);
 }
@@ -55,7 +55,12 @@ async function rpcClient(url,fetcher,signal){
  const init=await call('initialize',{protocolVersion:protocol,capabilities:{},clientInfo:{name:'NaehenTravel-QA',version:'1.0'}});protocol=init.protocolVersion||protocol;await call('notifications/initialized',{},true);
  return (name,args)=>call('tools/call',{name,arguments:args});
 }
-function flightArgs(p,g){return {from:g.map(x=>'airport:'+x).join(','),to:p.destination==='ANY'?'anywhere':p.destination,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
+function flightArgs(p,g){
+ // The source accepts up to eight named places in one batch. Keep the same
+ // number of requests; use explicit airport IDs to avoid city/airport ambiguity.
+ const airports=Q.airportsForDestination(p.destination);
+ const to=p.destination==='ANY'?'anywhere':(airports.length?airports:[p.destination]).map(x=>'airport:'+x).join(',');
+ return {from:g.map(x=>'airport:'+x).join(','),to,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
 async function flightOnly(p,{fetcher,onResult,onProgress,signal}){
  const started=performance.now(),deadline=AbortSignal.timeout(30000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
  const flight=await rpcClient(endpoint.flight,fetcher,abort),groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));

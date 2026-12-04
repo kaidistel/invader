@@ -25,5 +25,24 @@ function extras(f){
  for(let i=0;i<segments.length-1;i++){const a=segments[i],b=segments[i+1];if(a.to&&a.to===b.from&&!layovers.some(l=>l.airport===a.to))layovers.push({airport:a.to,minutes:timediff(a.arrival,b.departure)})}
  return {segments,layovers,aircraft:aircraft(f)}
 }
-const q={isPrivate,privateRooms,extras,timediff};root.TripQuality=q;if(typeof module==='object'&&module.exports)module.exports=q;
+// These UI destinations represent city/area markets, not one exact airport.
+const destinationAirports=Object.freeze({
+ MIL:Object.freeze(['MXP','LIN','BGY']),
+ LON:Object.freeze(['LHR','LGW','STN','LTN','LCY','SEN']),
+ CAI:Object.freeze(['CAI','SPX']),
+ ROM:Object.freeze(['FCO','CIA']),
+ PAR:Object.freeze(['CDG','ORY','BVA']),
+ IST:Object.freeze(['IST','SAW']),
+ WAW:Object.freeze(['WAW','WMI']),
+ NYC:Object.freeze(['JFK','EWR','LGA']),
+ YTO:Object.freeze(['YYZ','YTZ']),
+ BKK:Object.freeze(['BKK','DMK']),
+ TFS:Object.freeze(['TFS','TFN'])
+});
+function airportsForDestination(code){return Object.hasOwn(destinationAirports,code)?destinationAirports[code]:[]}
+function matchesDestination(selected,reported){
+ return typeof reported==='string'&&/^[A-Z]{3}$/.test(reported)&&
+  (selected==='ANY'||selected===reported||airportsForDestination(selected).includes(reported));
+}
+const q={isPrivate,privateRooms,extras,timediff,airportsForDestination,matchesDestination};root.TripQuality=q;if(typeof module==='object'&&module.exports)module.exports=q;
 })(globalThis);
