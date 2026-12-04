@@ -34,6 +34,12 @@ jobs:
           node --check naehen/sw.js
           node --check naehen/push-alerts.cjs
 
+      - name: Test visit reopening, editing, and direct repeats
+        run: |
+          node naehen/test-reopen-day.cjs
+          node naehen/test-edit-ride.cjs
+          node naehen/test-repeat-ride.cjs
+
       - name: Test Rheine fair onboarding
         run: node naehen/test-rheine-onboarding.cjs
       - name: Test Münster Herbstsend onboarding

@@ -2527,3 +2527,27 @@ body[data-park="phantasialand"][data-season="wintertraum"] .wintertraumLead h2{
   .wintertraumRecordBtn{width:100%;}
   .wintertraumViewedCount{width:100%;}
 }
+
+/* Fahrtkorrektur, direkte Wiederholungen und Wiederaufnahme eines Besuchs */
+.reopenDayBtn[hidden]{display:none!important}
+.reopenDayBtn:not([hidden]){margin:12px 0}
+.rideEditBtn,.logDirectRepeatBtn{
+  min-height:44px;padding:5px 8px;border:1px solid currentColor;border-radius:8px;
+  color:inherit;background:transparent;font:inherit;font-size:.73rem;line-height:1.2;cursor:pointer
+}
+.logDirectRepeatBtn{max-width:126px}
+.rideEditDialog{
+  box-sizing:border-box;width:min(28rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  border:1px solid #515464;border-radius:18px;padding:20px;background:#1a1b24;color:#fff;color-scheme:dark
+}
+.rideEditDialog::backdrop{background:rgba(0,0,0,.7)}
+.rideEditForm{display:grid;gap:12px}
+.rideEditForm h2,.rideEditForm p{margin:0}
+.rideEditForm label{display:grid;gap:5px}
+.rideEditForm input,.rideEditActions button{
+  box-sizing:border-box;min-width:0;min-height:44px;padding:8px 10px;
+  border:1px solid #6f7284;border-radius:8px;color:inherit;background:#262834;font:inherit
+}
+.rideEditActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.rideEditActions button.primary{color:#13151a;background:#ffe378}
+.rideEditForm [role="alert"]{color:#ffb6b6}

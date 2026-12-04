@@ -621,6 +621,8 @@
   let finishingQueue = false;
   let savingFairRide = false;
   let savingWinterShow = false;
+  let changingParkDay = false;
+  let parkDayRevision = 0;
 
   function attractionFontConfig(rideId, parkSlug = activeParkSlug || "phantasialand") {
     const module = parkModuleFor(parkSlug);
@@ -1299,7 +1301,7 @@
 
   async function checkForNewAppShell() {
     // A running timer must not be interrupted by an automatic PWA refresh.
-    if (active || finishingQueue || savingFairRide || !navigator.onLine) return;
+    if (active || finishingQueue || savingFairRide || savingRideEdit || savingDirectRepeat || changingParkDay || !navigator.onLine) return;
     try {
       const activeSrc = document.querySelector('script[src*="app.js?v="]')?.getAttribute("src") || "";
       const current = Number(/[?&]v=(\d+)/.exec(activeSrc)?.[1] || 0);
@@ -1514,7 +1516,8 @@
       });
       return { day, sessions: mergeSessionSnapshots(local, remote) };
     });
-    parkArchive = mergeGlobalArchiveEntries(fromCloud, parkArchive);
+    parkArchive = mergeGlobalArchiveEntries(fromCloud, parkArchive)
+      .filter((entry) => String(entry.day?.id) !== String(parkDay?.id));
     persistLocalState();
     for (const session of needsRepair) {
       // The day is owned by this authenticated user (queried above).
@@ -1525,6 +1528,8 @@
   async function loadAccountState(parkSlug = activeParkSlug || "phantasialand") {
     if (!supa || !currentUserId()) return;
 
+    const dayRevision = parkDayRevision;
+    const userId = currentUserId();
     const activeDayResult = await supa
       .from("park_days")
       .select("*")
@@ -1534,6 +1539,7 @@
       .order("started_at", { ascending: false })
       .limit(1);
 
+    if (dayRevision !== parkDayRevision || activeParkSlug !== parkSlug || currentUserId() !== userId) return;
     if (!activeDayResult.error && activeDayResult.data && activeDayResult.data.length) {
       parkDay = activeDayResult.data[0];
     } else {
@@ -1547,6 +1553,7 @@
         .eq("user_id", currentUserId())
         .eq("park_day_id", parkDay.id)
         .order("started_at", { ascending: false });
+      if (dayRevision !== parkDayRevision || activeParkSlug !== parkSlug || currentUserId() !== userId) return;
 
       if (!sessionResult.error) {
         const remote = (sessionResult.data || []).map((row) => dbSessionToClient(row, parkSlug));
@@ -1596,6 +1603,7 @@
       .eq("status", "ridden")
       .not("ride_id", "like", "wintershow-%");
 
+    if (dayRevision !== parkDayRevision || activeParkSlug !== parkSlug || currentUserId() !== userId) return;
     if (!countResult.error && typeof countResult.count === "number") totalRideCount = countResult.count;
 
     persistLocalState();
@@ -2482,8 +2490,8 @@
   }
 
   function rideTimeLabel(session) {
-    if (!session?.startedAt) return "–";
-    return new Date(session.startedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const timestamp = loggedRideTimeMs(session);
+    return timestamp ? new Date(timestamp).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "–";
   }
 
 
@@ -2867,6 +2875,7 @@
     if (!entry) return;
 
     const day = entry.day;
+    bindReopenDayButton("#reopenArchiveDay", entry, "archiveDetailSheet");
     const parkSlug = day?.park_slug || activeParkSlug || "phantasialand";
     const parkName = PARKS[parkSlug]?.name || "Park";
     const dayWord = visitDayWord(parkSlug);
@@ -2884,6 +2893,7 @@
     const fact = buildDayFacts(day, entry.sessions, parkSlug);
     const detail = $("#archiveDetailContent");
     if (!detail) return;
+    detail.dataset.editArchiveDayId = String(dayId);
 
     $("#archiveDetailTitle").textContent = parkDayDateLabel(day);
     // An archive reopened later still uses its original park and season artwork.
@@ -2897,7 +2907,7 @@
 
     if (venueIsFair(parkSlug)) {
       const money = fairMoneySummary(entry.sessions);
-      const chronological = entry.sessions.slice().sort((a,b) => Number(a.startedAt || 0) - Number(b.startedAt || 0));
+      const chronological = entry.sessions.slice().sort((a,b) => loggedRideTimeMs(a) - loggedRideTimeMs(b));
       const timeline = chronological.map((session) => {
         const ticketNote = fairTicketNote(session);
         const price = session.priceEuro === null || session.priceEuro === undefined
@@ -2909,7 +2919,7 @@
           "</b><small>" + escapeHtml(rideTimeLabel(session)) + " · " + escapeHtml(state) + "</small>" +
           (operator ? "<small class=\"archiveOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
           (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
-          "</div><div><b>" + escapeHtml(price) + "</b></div></div>";
+          "</div><div><b>" + escapeHtml(price) + "</b>" + editRideButtonHtml(session, day, true) + "</div></div>";
       }).join("");
       detail.innerHTML = archiveVisual +
         "<div class=\"archiveHeroFacts\">" +
@@ -2939,7 +2949,7 @@
         : Math.abs(fact.savedMinutes) + " Min. länger als ausgeschildert gewartet")
       : "Keine ausreichenden Soll-/Ist-Wartezeitdaten";
 
-    const chronological = entry.sessions.slice().sort((a,b) => Number(a.startedAt || 0) - Number(b.startedAt || 0));
+    const chronological = entry.sessions.slice().sort((a,b) => loggedRideTimeMs(a) - loggedRideTimeMs(b));
     const timeline = chronological.length
       ? chronological.map(session => {
           const duration = isShowSession(session) ? "✓ Gesehen" : (session.duration === null || session.duration === undefined ? "–" : Number.isFinite(Number(session.duration)) ? minutesRounded(session.duration) + " min" : "–");
@@ -2951,7 +2961,8 @@
             (isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
             admissionNoteHtml(session) +
             (operator ? "<small class=\"archiveOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
-            "</div><div><b>" + escapeHtml(duration) + "</b><small>" + escapeHtml(state) + "</small></div></div>";
+            "</div><div><b>" + escapeHtml(duration) + "</b><small>" + escapeHtml(state) + "</small>" +
+            editRideButtonHtml(session, day, true) + "</div></div>";
         }).join("")
       : "<div class=\"empty\">Keine Fahrten für diesen Tag gespeichert.</div>";
 
@@ -2999,48 +3010,139 @@
     }
   }
 
-  async function startParkDay() {
-    if (parkDay) return;
+  function canReopenParkDay(entry, now = Date.now()) {
+    const day = entry?.day;
+    const slug = day?.park_slug || day?.parkSlug || activeParkSlug;
+    const ended = parkDayEndMs(day);
+    // Resuming an accidentally closed visit is not a way to turn an old
+    // archive into a multi-day visit. Allow a short window across midnight.
+    return Boolean(day?.id && activeParkSlug && slug === activeParkSlug &&
+      !parkDay && !active && (!day.user_id || day.user_id === currentUserId()) && ended > 0 && ended <= now && now - ended <= 6 * 60 * 60 * 1000 &&
+      !(supa && currentUserId() && (day.migrated || String(day.id).startsWith("legacy-"))));
+  }
 
-    const now = new Date().toISOString();
-    const id = createId();
-    const parkSlug = activeParkSlug || "phantasialand";
-    const nextDay = { id: id, park_slug: parkSlug, started_at: now, ended_at: null };
+  function bindReopenDayButton(selector, entry, sheetId) {
+    const button = $(selector);
+    if (!button) return;
+    button.hidden = !canReopenParkDay(entry);
+    button.textContent = visitDayWord(entry?.day?.park_slug || activeParkSlug) + " wieder öffnen";
+    button.onclick = button.hidden ? null : () => {
+      button.disabled = true;
+      void reopenParkDay(entry, sheetId).finally(() => { button.disabled = false; });
+    };
+  }
 
-    if (supa && currentUserId()) {
-      const result = await supa.from("park_days").insert({
-        id: id,
-        user_id: currentUserId(),
-        park_slug: parkSlug,
-        started_at: now
-      }).select("*").single();
-
-      if (result.error) {
-        toast(visitDayWord(parkSlug) + " konnte nicht synchronisiert werden");
-        console.warn(result.error);
+  async function reopenParkDay(entry, sheetId) {
+    if (changingParkDay || savingRideEdit || savingDirectRepeat || !canReopenParkDay(entry)) return;
+    const day = entry.day;
+    const parkSlug = activeParkSlug;
+    const userId = currentUserId();
+    const dayWord = visitDayWord(parkSlug);
+    changingParkDay = true;
+    ++parkDayRevision;
+    try {
+      let restored = { ...day, park_slug: parkSlug, ended_at: null };
+      delete restored.endedAt;
+      if (supa && userId) {
+        const opened = await supa.from("park_days").select("id")
+          .eq("user_id", userId).eq("park_slug", parkSlug).is("ended_at", null).limit(1);
+        if (opened.error) throw opened.error;
+        if (activeParkSlug !== parkSlug || currentUserId() !== userId) return;
+        if (opened.data?.length) {
+          toast("Es läuft bereits ein " + dayWord + " für diesen Ort.");
+          return;
+        }
+        const result = await supa.from("park_days").update({ ended_at: null })
+          .eq("id", day.id).eq("user_id", userId).eq("park_slug", parkSlug)
+          .eq("ended_at", day.ended_at || new Date(parkDayEndMs(day)).toISOString())
+          .select("*").single();
+        if (result.error || !result.data?.id) throw result.error || new Error("Öffnen nicht bestätigt");
+        restored = result.data;
+      }
+      const sameVisit = (item) => String(item.day?.id) === String(day.id);
+      if (currentUserId() !== userId) return;
+      ++globalArchiveRequest;
+      ++parkDayRevision;
+      globalArchiveEntries = globalArchiveEntries.filter((item) => !sameVisit(item));
+      if (activeParkSlug !== parkSlug) {
+        const archiveKey = parkStoreKey("naehen:parkArchive", parkSlug);
+        store.set(archiveKey, store.get(archiveKey, []).filter((item) => !sameVisit(item)));
+        store.set(parkStoreKey("naehen:parkDay", parkSlug), restored);
+        store.set(parkStoreKey("naehen:sessions", parkSlug), entry.sessions || []);
+        store.remove(parkStoreKey("naehen:active", parkSlug));
         return;
       }
-      parkDay = result.data;
-    } else {
-      parkDay = nextDay;
-    }
-
-    sessions = [];
-    active = null;
-    persistLocalState();
-    renderAll();
-    if (Math.random() < 0.15) {
-      toast("🧵 " + visitDayWord(parkSlug) + " gestartet. Ich näh gern.");
-    } else {
-      toast("🧵 " + visitDayWord(parkSlug) + " gestartet. Jetzt wird genäht.");
+      parkDay = restored;
+      sessions = (entry.sessions || []).map((session) => ({ ...session }));
+      active = null;
+      parkArchive = parkArchive.filter((item) => !sameVisit(item));
+      persistLocalState();
+      if (sheetId === "archiveDetailSheet" && history.state?.naehenArchiveDetail) {
+        const state = { ...history.state };
+        delete state.naehenArchiveDetail;
+        delete state.archiveDayId;
+        history.replaceState(state, "", location.href);
+      }
+      closeSheet(sheetId, { fromPopState: true });
+      switchView("logView");
+      renderAll();
+      toast("🧵 " + dayWord + " wieder geöffnet. Deine Fahrten sind noch da.");
+    } catch (error) {
+      console.warn("Wiederöffnen nicht bestätigt", error);
+      if (activeParkSlug === parkSlug && currentUserId() === userId) {
+        toast(dayWord + " konnte nicht wieder geöffnet werden.");
+      }
+    } finally {
+      changingParkDay = false;
     }
   }
 
+  async function startParkDay() {
+    if (parkDay || changingParkDay) return;
+    changingParkDay = true;
+    ++parkDayRevision;
+    try {
+
+      const now = new Date().toISOString();
+      const id = createId();
+      const parkSlug = activeParkSlug || "phantasialand";
+      const nextDay = { id: id, park_slug: parkSlug, started_at: now, ended_at: null };
+
+      if (supa && currentUserId()) {
+        const result = await supa.from("park_days").insert({
+          id: id,
+          user_id: currentUserId(),
+          park_slug: parkSlug,
+          started_at: now
+        }).select("*").single();
+
+        if (result.error) {
+          toast(visitDayWord(parkSlug) + " konnte nicht synchronisiert werden");
+          console.warn(result.error);
+          return;
+        }
+        parkDay = result.data;
+      } else {
+        parkDay = nextDay;
+      }
+
+      sessions = [];
+      active = null;
+      persistLocalState();
+      renderAll();
+      if (Math.random() < 0.15) {
+        toast("🧵 " + visitDayWord(parkSlug) + " gestartet. Ich näh gern.");
+      } else {
+        toast("🧵 " + visitDayWord(parkSlug) + " gestartet. Jetzt wird genäht.");
+      }
+    } finally { changingParkDay = false; }
+  }
+
   async function endParkDay() {
-    if (!parkDay) return;
+    if (!parkDay || changingParkDay) return;
     if (savingFairRide) { toast("Fahrt wird gespeichert. Bitte danach den Kirmestag beenden."); return; }
     if (savingWinterShow) { toast("Show wird noch gespeichert. Bitte danach den Parktag beenden."); return; }
-    if (finishingQueue) {
+    if (finishingQueue || savingDirectRepeat || savingRideEdit) {
       toast("Fahrt wird noch gespeichert. Bitte kurz danach erneut beenden.");
       return;
     }
@@ -3050,35 +3152,40 @@
       return;
     }
 
-    const endedAt = new Date().toISOString();
-    const completedDay = Object.assign({}, parkDay, { ended_at: endedAt });
+    changingParkDay = true;
+    ++parkDayRevision;
+    try {
+      const endedAt = new Date().toISOString();
+      const completedDay = Object.assign({}, parkDay, { ended_at: endedAt });
 
-    if (supa && currentUserId()) {
-      const result = await supa.from("park_days").update({ ended_at: endedAt }).eq("id", parkDay.id).eq("user_id", currentUserId());
-      if (result.error) {
-        toast(visitDayWord(completedDay.park_slug || activeParkSlug) + " konnte nicht beendet werden");
-        console.warn(result.error);
-        return;
+      if (supa && currentUserId()) {
+        const result = await supa.from("park_days").update({ ended_at: endedAt }).eq("id", parkDay.id).eq("user_id", currentUserId());
+        if (result.error) {
+          toast(visitDayWord(completedDay.park_slug || activeParkSlug) + " konnte nicht beendet werden");
+          console.warn(result.error);
+          return;
+        }
       }
-    }
 
-    const archiveEntry = {
-      day: completedDay,
-      sessions: sessions.map((session) => Object.assign({}, session))
-    };
-    parkArchive = [
-      archiveEntry,
-      ...parkArchive.filter((entry) => String(entry.day?.id) !== String(completedDay.id))
-    ];
+      const archiveEntry = {
+        day: completedDay,
+        sessions: sessions.map((session) => Object.assign({}, session))
+      };
+      parkArchive = [
+        archiveEntry,
+        ...parkArchive.filter((entry) => String(entry.day?.id) !== String(completedDay.id))
+      ];
 
-    renderRecap(sessions, completedDay);
-    openSheet("recapSheet");
-    if (supa && currentUserId() && sessions.some((session) => hasFinishedSession(session) && !session.synced)) {
-      toast("Einige Fahrten sind bisher nur lokal gespeichert – Archiv-Sync wird erneut versucht.");
-    }
-    parkDay = null;
-    persistLocalState();
-    renderAll();
+      renderRecap(sessions, completedDay);
+      openSheet("recapSheet");
+      if (supa && currentUserId() && sessions.some((session) => hasFinishedSession(session) && !session.synced)) {
+        toast("Einige Fahrten sind bisher nur lokal gespeichert – Archiv-Sync wird erneut versucht.");
+      }
+      parkDay = null;
+      bindReopenDayButton("#reopenRecapDay", archiveEntry, "recapSheet");
+      persistLocalState();
+      renderAll();
+    } finally { changingParkDay = false; }
   }
 
   function renderStats() {
@@ -3186,7 +3293,8 @@
       container.innerHTML = "<div class=\"empty\">Noch nichts genäht. Das ändern wir.</div>";
       return;
     }
-    container.innerHTML = sessions.slice().sort((a,b) => b.startedAt - a.startedAt).map(session => {
+    const repeatId = String(directRepeatSource()?.id ?? "");
+    container.innerHTML = sessions.slice().sort((a,b) => loggedRideTimeMs(b) - loggedRideTimeMs(a)).map(session => {
       const duration = isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
         ? (session.status === "ridden" && session.priceEuro !== null && session.priceEuro !== undefined
           ? formatEuro(session.priceEuro) : "–")
@@ -3204,15 +3312,205 @@
         (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
         admissionNoteHtml(session) +
         "<small>" + (isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
-        new Date(session.startedAt).toLocaleTimeString("de-DE", {hour:"2-digit",minute:"2-digit"}) +
+        escapeHtml(rideTimeLabel(session)) +
         "</small></div><div class=\"logEntryActions\"><b>" + escapeHtml(duration) + "</b><small>" +
-        escapeHtml(state) + "</small>" + (deletable ? "<button type=\"button\" class=\"logDeleteBtn\" data-delete-log-id=\"" + escapeHtml(String(session.id)) + "\" aria-label=\"Eintrag " + escapeHtml(session.rideName) + " löschen\">🗑 Löschen</button>" : "") +
+        escapeHtml(state) + "</small>" + editRideButtonHtml(session, parkDay) + (deletable ? "<button type=\"button\" class=\"logDeleteBtn\" data-delete-log-id=\"" + escapeHtml(String(session.id)) + "\" aria-label=\"Eintrag " + escapeHtml(session.rideName) + " löschen\">🗑 Löschen</button>" : "") +
+        (String(session.id) === repeatId ? directRepeatButtonHtml(session) : "") +
         "</div></div>";
     }).join("");
   }
 
+  let savingRideEdit = false;
+
+  function editRideButtonHtml(session, day, archived = false) {
+    if (!day?.id || !session?.id || session.status !== "ridden" || isShowSession(session)) return "";
+    return '<button type="button" class="rideEditBtn" data-edit-ride-id="' + escapeHtml(String(session.id)) +
+      '" data-edit-ride-day="' + escapeHtml(String(day.id)) + '"' +
+      (archived ? ' data-edit-ride-archive="true"' : "") +
+      ' aria-label="Fahrt ' + escapeHtml(session.rideName) + ' bearbeiten">Bearbeiten</button>';
+  }
+
+  function loggedRideTimeMs(session) {
+    return Number((session?.status === "ridden" && session.endedAt) || session?.startedAt || 0);
+  }
+
+  function localRideDateTime(ms) {
+    const dt = new Date(ms);
+    if (!Number.isFinite(dt.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate()) +
+      "T" + pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+  }
+
+  function changedRideTimes(session, day, dateTime, waitMinutes, fair, now = Date.now()) {
+    const originalEnd = loggedRideTimeMs(session);
+    const originalWait = session.duration == null ? null : Number(session.duration);
+    const started = parkDayStartMs(day);
+    const max = parkDayEndMs(day) || now;
+    const validDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dateTime);
+    const typed = validDateTime ? Date.parse(dateTime) : NaN;
+    if (!Number.isFinite(typed) || localRideDateTime(typed) !== dateTime) {
+      throw new Error("Bitte Datum und Uhrzeit der Fahrt prüfen.");
+    }
+    const endedAt = localRideDateTime(originalEnd) === dateTime ? originalEnd : typed;
+    let duration = originalWait;
+    if (!fair) {
+      if (!/^\d+$/.test(waitMinutes) || !Number.isSafeInteger(Number(waitMinutes))) {
+        throw new Error("Bitte die echte Wartezeit in ganzen Minuten eingeben (auch 0 ist möglich).");
+      }
+      const minutes = Number(waitMinutes);
+      duration = originalWait !== null && minutesRounded(originalWait) === minutes
+        ? originalWait : minutes * 60000;
+    }
+    const startedAt = endedAt - (duration || 0);
+    if (startedAt < started || endedAt > max || !Number.isFinite(startedAt)) {
+      throw new Error("Fahrt und Wartezeit müssen innerhalb deines Besuchs liegen.");
+    }
+    return { startedAt, endedAt, duration };
+  }
+
+  function editRideTarget(button) {
+    const id = button.dataset.editRideDay;
+    if (!button.dataset.editRideArchive) {
+      if (String(parkDay?.id) !== id) return null;
+      return { day: parkDay, sessions, archived: false };
+    }
+    if ($("#archiveDetailContent")?.dataset.editArchiveDayId !== id) return null;
+    const found = parkArchive.find((item) => String(item.day?.id) === id) ||
+      globalArchiveEntries.find((item) => String(item.day?.id) === id);
+    return found ? { ...found, archived: true } : null;
+  }
+
+  function updateRideEditCaches(target, slug, corrected) {
+    const dayId = String(target.day.id), rideId = String(corrected.id);
+    const sameDay = (day) => String(day?.id) === dayId;
+    const updateSessions = (items) => items.map((item) => String(item?.id) === rideId
+      ? { ...item, startedAt: corrected.startedAt, endedAt: corrected.endedAt, duration: corrected.duration, synced: corrected.synced }
+      : item);
+    const updateArchive = (items) => items.map((entry) => sameDay(entry.day || entry.parkDay || entry)
+      ? { ...entry, sessions: updateSessions(entry.sessions || []) }
+      : entry);
+    const archiveKey = parkStoreKey("naehen:parkArchive", slug);
+    const dayKey = parkStoreKey("naehen:parkDay", slug);
+    const sessionsKey = parkStoreKey("naehen:sessions", slug);
+    if (activeParkSlug === slug) {
+      if (sameDay(parkDay) || (!parkDay && sessions.some((item) => String(item.id) === rideId))) {
+        sessions = updateSessions(sessions);
+      }
+      parkArchive = updateArchive(parkArchive);
+      persistLocalState();
+    } else {
+      const currentCache = store.get(sessionsKey, []);
+      if (sameDay(store.get(dayKey, null)) || currentCache.some((item) => String(item?.id) === rideId)) {
+        store.set(sessionsKey, updateSessions(currentCache));
+      }
+      store.set(archiveKey, updateArchive(store.get(archiveKey, [])));
+    }
+    // A global archive loaded from the cloud may exist without a local park cache.
+    globalArchiveEntries = updateArchive(globalArchiveEntries);
+  }
+
+  async function saveRideEdit(button, initialSession, dateTime, waitMinutes) {
+    const target = editRideTarget(button);
+    const id = button.dataset.editRideId;
+    const session = target?.sessions.find((item) => String(item.id) === id);
+    const userId = currentUserId();
+    if (!session || session.status !== "ridden" || isShowSession(session) ||
+        (target.day.user_id && target.day.user_id !== userId) ||
+        (session.user_id && session.user_id !== userId) ||
+        (session.parkDayId && String(session.parkDayId) !== String(target.day.id) &&
+          !String(target.day.id).startsWith("legacy-")) ||
+        initialSession.startedAt !== session.startedAt || initialSession.endedAt !== session.endedAt ||
+        initialSession.duration !== session.duration) {
+      throw new Error("Dieser Eintrag hat sich geändert. Bitte öffne ihn erneut.");
+    }
+    if (savingRideEdit || finishingQueue || savingFairRide || savingWinterShow || savingDirectRepeat) {
+      throw new Error("Ein Eintrag wird noch gespeichert. Bitte versuche es gleich erneut.");
+    }
+    const slug = target.day.park_slug || target.day.parkSlug || session.parkSlug || activeParkSlug;
+    const times = changedRideTimes(session, target.day, dateTime, waitMinutes, venueIsFair(slug));
+    if (Object.keys(times).every((key) => times[key] === session[key])) return null;
+    const corrected = { ...session, ...times };
+    const localOnly = String(id).startsWith("local-") || String(target.day.id).startsWith("legacy-");
+    savingRideEdit = true;
+    try {
+      if (supa && userId && !localOnly) {
+        const result = await supa.from("queue_sessions").update({
+          started_at: new Date(times.startedAt).toISOString(),
+          ended_at: new Date(times.endedAt).toISOString(),
+          wait_seconds: times.duration === null ? null : Math.round(times.duration / 1000)
+        }).eq("id", session.id).eq("user_id", userId).eq("park_day_id", target.day.id)
+          .eq("status", "ridden").select("id");
+        if (result.error || !result.data?.some((row) => String(row.id) === id)) {
+          throw new Error("Änderung konnte nicht synchronisiert werden. Bitte versuche es erneut.");
+        }
+        corrected.synced = true;
+      }
+      if (userId !== currentUserId()) return null;
+      updateRideEditCaches(target, slug, corrected);
+      return { target, slug };
+    } finally { savingRideEdit = false; }
+  }
+
+  function openRideEdit(button) {
+    const target = editRideTarget(button);
+    const session = target?.sessions.find((item) => String(item.id) === button.dataset.editRideId);
+    if (!session || session.status !== "ridden" || isShowSession(session) || $(".rideEditDialog")) return;
+    const fair = venueIsFair(target.day.park_slug || target.day.parkSlug || session.parkSlug || activeParkSlug);
+    const editor = document.createElement("dialog");
+    editor.className = "rideEditDialog";
+    editor.setAttribute("aria-label", "Fahrt bearbeiten");
+    editor.innerHTML = '<form class="rideEditForm">' +
+      '<h2>Fahrt bearbeiten</h2><p data-edit-ride-name></p>' +
+      '<label>Datum und Uhrzeit der Fahrt<input name="rideTime" type="datetime-local" required></label>' +
+      (fair ? "" : '<label>Tatsächliche Wartezeit (Min.)<input name="rideWait" type="number" min="0" step="1" inputmode="numeric" required></label>') +
+      '<p data-edit-ride-error role="alert" hidden></p>' +
+      '<div class="rideEditActions"><button type="button" class="secondary" data-edit-ride-cancel>Abbrechen</button>' +
+      '<button class="primary" type="submit">Speichern</button></div></form>';
+    const form = editor.querySelector("form");
+    const error = editor.querySelector("[data-edit-ride-error]");
+    const cancel = editor.querySelector("[data-edit-ride-cancel]");
+    const save = form.querySelector('[type="submit"]');
+    const rideTime = form.elements.namedItem("rideTime");
+    const rideWait = form.elements.namedItem("rideWait");
+    editor.querySelector("[data-edit-ride-name]").textContent = session.rideName;
+    rideTime.value = localRideDateTime(loggedRideTimeMs(session));
+    if (rideWait && session.duration != null) rideWait.value = String(minutesRounded(session.duration));
+    editor.addEventListener("close", () => editor.remove(), { once: true });
+    editor.addEventListener("cancel", (event) => { if (save.disabled) event.preventDefault(); });
+    cancel.addEventListener("click", () => editor.close());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      save.disabled = cancel.disabled = true;
+      error.hidden = true;
+      try {
+        const updated = await saveRideEdit(button, session, rideTime.value, rideWait?.value || "");
+        editor.close();
+        if (!updated) return;
+        const dayId = String(updated.target.day.id);
+        const detail = $("#archiveDetailContent");
+        if (activeParkSlug === updated.slug) renderAll();
+        if (updated.target.archived) {
+          renderGlobalArchive();
+          if (detail?.dataset.editArchiveDayId === dayId && $("#archiveDetailSheet")?.classList.contains("show")) {
+            openArchiveDay(dayId, editRideTarget(button));
+          }
+        }
+        toast("Fahrt korrigiert.");
+      } catch (failure) {
+        error.textContent = failure.message || "Die Fahrt konnte nicht korrigiert werden.";
+        error.hidden = false;
+      } finally {
+        save.disabled = cancel.disabled = false;
+      }
+    });
+    document.body.append(editor);
+    editor.showModal();
+  }
+
   async function deleteCurrentDayEntry(sessionId) {
-    if (!parkDay) return;
+    if (!parkDay || savingDirectRepeat) return;
     const session = sessions.find(item => String(item.id) === String(sessionId));
     if (!session || (active && String(active.id) === String(session.id))) return;
     if (session.ticketComboRole === "purchase" &&
@@ -3240,6 +3538,76 @@
     toast("🗑 Eintrag gelöscht.");
   }
 
+
+  let savingDirectRepeat = false;
+  let lastDirectRepeatAt = 0;
+
+  function directRepeatSource() {
+    if (!parkDay?.id || !activeParkSlug || venueIsFair() || active ||
+        (parkDay.user_id && parkDay.user_id !== currentUserId()) ||
+        finishingQueue || savingRideEdit || savingDirectRepeat) return null;
+    const latest = sessions.reduce((newest, session) => {
+      if (String(session.parkDayId) !== String(parkDay.id) ||
+          session.parkSlug !== activeParkSlug || !hasFinishedSession(session)) return newest;
+      return !newest || Number(session.endedAt) > Number(newest.endedAt) ? session : newest;
+    }, null);
+    return latest?.status === "ridden" && !isShowSession(latest) ? latest : null;
+  }
+
+  function directRepeatButtonHtml(session) {
+    return '<button type="button" class="logDirectRepeatBtn" data-direct-repeat-id="' +
+      escapeHtml(String(session.id)) + '" title="Nur wenn du für eine weitere Runde sitzen geblieben bist"' +
+      ' aria-label="' + escapeHtml(session.rideName + " direkt nochmal gefahren, ohne Aussteigen") +
+      '">Direkt nochmal · 0 min</button>';
+  }
+
+  async function recordDirectRepeat(sourceId) {
+    if (changingParkDay) return;
+    const source = directRepeatSource();
+    const now = Date.now();
+    if (!source || String(source.id) !== String(sourceId) || now - lastDirectRepeatAt < 1000) return;
+    lastDirectRepeatAt = now;
+    savingDirectRepeat = true;
+    const slug = activeParkSlug;
+    const dayId = parkDay.id;
+    const userId = currentUserId();
+    const stillCurrent = () => currentUserId() === userId && activeParkSlug === slug &&
+      String(parkDay?.id) === String(dayId);
+    const repeat = {
+      id: createId(),
+      rideId: source.rideId,
+      rideName: source.rideName,
+      parkSlug: slug,
+      type: "regular",
+      posted: null,
+      priceEuro: null,
+      startedAt: now,
+      endedAt: now,
+      duration: 0,
+      status: "ridden",
+      parkDayId: dayId,
+      synced: false
+    };
+    try {
+      // Keep the new ride available offline; never edit the first ride or report a queue.
+      sessions = [repeat, ...sessions];
+      totalRideCount += 1;
+      persistLocalState();
+      renderAll();
+      if (supa && userId && !localMode) {
+        await saveFinishedToCloud(repeat, userId);
+        repeat.synced = true;
+      }
+      if (stillCurrent()) toast("🎢 Weitere Runde gespeichert · 0 min Wartezeit.");
+    } catch (error) {
+      console.warn("Direkte Wiederholungsfahrt nur lokal gespeichert", error);
+      if (stillCurrent()) toast("🎢 Lokal gespeichert. Cloud-Sync wird später erneut versucht.");
+    } finally {
+      savingDirectRepeat = false;
+      if (stillCurrent()) persistLocalState();
+      renderLog();
+    }
+  }
 
   async function announcementApi(action, options = {}) {
     if (!supa || !currentUserId() || localMode) throw new Error("NÄHEN-Account erforderlich.");
@@ -3891,6 +4259,7 @@
     active = started;
     sessions = [started].concat(sessions.filter((session) => session.id !== started.id));
     persistLocalState();
+    renderLog();
     closeSheet("queueSheet");
     updateActiveTimer();
     openActive();
@@ -4799,6 +5168,18 @@
       const button = event.target.closest("[data-delete-log-id]");
       if (button) void deleteCurrentDayEntry(button.dataset.deleteLogId);
     });
+
+    $("#log")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-direct-repeat-id]");
+      if (button) void recordDirectRepeat(button.dataset.directRepeatId);
+    });
+
+    for (const selector of ["#log", "#archiveDetailContent"]) {
+      $(selector)?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-edit-ride-id]");
+        if (button) openRideEdit(button);
+      });
+    }
 
     $("#allDaysView")?.addEventListener("click", event => {
       const filter = event.target.closest("[data-archive-filter]");
