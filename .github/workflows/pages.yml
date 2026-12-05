@@ -79,6 +79,9 @@ jobs:
       - name: Test Köln Deutz Herbstvolksfest 2026
         run: node naehen/test-koeln-deutz-herbstvolksfest-2026.cjs
 
+      - name: Test Kläschenmarkt Lemgo 2026
+        run: node naehen/test-lemgo-klaeschen-2026.cjs
+
       - name: Fetch NÄHEN live queue data
         run: |
           curl --fail --silent --show-error --location \

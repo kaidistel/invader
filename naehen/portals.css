@@ -3685,3 +3685,38 @@
   #rideSheet[data-park="mannheim-frost-and-fun-2026"] .worldArt{height:300px!important}
   #rideSheet[data-park="mannheim-frost-and-fun-2026"] #rideTitle{font-size:clamp(24px,6.8vw,36px)!important}
 }
+
+
+/* Kläschen-Portale · ausschließlich dieses Event. */
+#rideSheet[data-park="lemgo-klaeschen-2026"]{--klaeschen-neon:#ffce8b}
+#rideSheet[data-park="lemgo-klaeschen-2026"] .sheetCard {
+  border-top: 4px solid var(--klaeschen-neon);
+  background: radial-gradient(ellipse at 82% 8%, #a94b4730, transparent 62%), linear-gradient(160deg, #281622, #151021);
+}
+#rideSheet[data-park="lemgo-klaeschen-2026"] .worldArt{background:radial-gradient(ellipse at 50% 12%,#90515770,#251126 74%);overflow:hidden}
+#rideSheet[data-park="lemgo-klaeschen-2026"] .worldArt img{width:100%;height:100%;object-fit:cover;object-position:center 47%}
+#rideSheet[data-park="lemgo-klaeschen-2026"] #rideTitle {
+  border-inline-start: 4px solid var(--klaeschen-neon);
+  color:#fff9ed;
+  padding-inline-start:12px;
+  font-family:var(--attraction-font,Inter,sans-serif);
+  font-size:clamp(23px,5.8vw,42px);
+  overflow-wrap:anywhere;
+  text-shadow:0 2px 6px #170e19,0 0 16px #2b0d1d;
+}
+#rideSheet[data-park="lemgo-klaeschen-2026"] #rideZone{color:var(--klaeschen-neon)}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-musik-express-noack-ahrend"]{--klaeschen-neon:#ffd06a}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-devil-dance"]{--klaeschen-neon:#ff674c}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-musik-express-noack-steuer"]{--klaeschen-neon:#85f6e8}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-x-factor"]{--klaeschen-neon:#ffad64}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-break-dance-noack"]{--klaeschen-neon:#fc71d5}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-autoscooter-up-to-date"]{--klaeschen-neon:#8ef3bf}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-pirates-adventure"]{--klaeschen-neon:#d6ae77}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-space-x"]{--klaeschen-neon:#82c7ff}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-mama-caramba"]{--klaeschen-neon:#ffc7e7}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-shock-wave"]{--klaeschen-neon:#6cf7be}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-abenteuerland"]{--klaeschen-neon:#fcdd88}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-biene-maja"]{--klaeschen-neon:#fff088}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-kinderkarussell-severit"]{--klaeschen-neon:#ffaece}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-crazy-alcatraz"]{--klaeschen-neon:#d2f582}
+#rideSheet[data-park="lemgo-klaeschen-2026"][data-theme="lemgo-klaeschen26-primeval-quest"]{--klaeschen-neon:#e6bb85}

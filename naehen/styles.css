@@ -2551,3 +2551,16 @@ body[data-park="phantasialand"][data-season="wintertraum"] .wintertraumLead h2{
 .rideEditActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .rideEditActions button.primary{color:#13151a;background:#ffe378}
 .rideEditForm [role="alert"]{color:#ffb6b6}
+
+/* Kläschen · warmes Budenlicht, Winterhimmel und Regenstorplatz. */
+body[data-park="lemgo-klaeschen-2026"] {
+  --bg: #170f1c;
+  --panel: #231526;
+  --accent: #ffce8b;
+}
+.parkChoice[data-park="lemgo-klaeschen-2026"] .parkChoiceArt {
+  object-position: 45% center;
+}
+.parkChoice[data-park="lemgo-klaeschen-2026"] {
+  border-color: #b9855c;
+}
