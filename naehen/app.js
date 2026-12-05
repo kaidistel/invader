@@ -1947,6 +1947,7 @@
   }
 
   function defaultFairPrice(ride) {
+    if (activeParkConfig()?.manualFairPricePerRide === true) return null;
     const remembered = manualFairPrice(ride?.id);
     if (remembered !== null) return remembered;
     const configured = ride?.priceEuro;
@@ -4191,7 +4192,9 @@
       parkDayId: parkDay.id,
       synced: false
     };
-    if (ticketMode === "single") fairPrices[selectedRide.id] = session.priceEuro;
+    if (ticketMode === "single" && activeParkConfig()?.manualFairPricePerRide !== true) {
+      fairPrices[selectedRide.id] = session.priceEuro;
+    }
     if (combo && ticketMode === "combo") fairPrices["combo:" + combo.id] = session.priceEuro;
     // Store the completed ride BEFORE making a network request. No waiting state is created.
     sessions = [session, ...sessions];
@@ -4504,7 +4507,8 @@
         "<div class=\"fairTechCell\"><span aria-hidden=\"true\">"+symbol+"</span><small>"+escapeHtml(label)+"</small><b>"+escapeHtml(value)+"</b></div>"
       ).join("")+"</div>" : "") +
       "<div class=\"rideFactGrid\">" + factHtml + "</div>" + infoNote +
-      (fair ? "<div class=\"ridePriceNote\">Technikwerte nur aus belegten Quellen. Fahrpreise sind Vorschläge und bei jeder Fahrt änderbar.</div>" : "") +
+      (fair ? "<div class=\"ridePriceNote\">Technikwerte nur aus belegten Quellen. " + (activeParkConfig()?.manualFairPricePerRide === true
+        ? "Je Fahrt zählt der tatsächlich gezahlte Preis." : "Fahrpreise sind Vorschläge und bei jeder Fahrt änderbar.") + "</div>" : "") +
       (links.length ? "<div class=\"rideFactSources\">"+links.join("")+"</div>" : "");
     box.classList.remove("hidden");
   }

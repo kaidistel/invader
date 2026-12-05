@@ -309,7 +309,7 @@
       startDate:"2026-12-03",endDate:"2026-12-06",
       officialUrl:official,dateSourceUrl:official,lineupSourceUrl:official,
       additionalLineupSourceUrl:lineup,
-      liveDataUrl:null,liveWaits:false,supportsPostedWait:false,sortMode:"configured",
+      liveDataUrl:null,liveWaits:false,supportsPostedWait:false,manualFairPricePerRide:true,sortMode:"configured",
       fairZones:["Kirmesklassiker","Action","Laufgeschäfte & Simulator","Familie"],
       openingHours:{thursday:"11:00–24:00",friday:"11:00–01:30",saturday:"11:00–01:30",sunday:"11:00–21:00",ridesFrom:"14:00"},
       receiptTitle:"KLÄSCHENMARKT LEMGO 2026",receiptLocation:"LEMGO · INNENSTADT & REGENSTORPLATZ",

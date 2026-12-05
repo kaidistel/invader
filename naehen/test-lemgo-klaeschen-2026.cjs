@@ -37,6 +37,8 @@ assert.equal(rides.find(r=>r.id.endsWith("space-x")).height,"max. 45 m");
 assert.ok(!rides.some(r=>/mad max|kentucky/i.test(r.name)));
 const app=read("app.js"),html=read("index.html"),sw=read("sw.js");
 assert.ok(app.includes("window.NAEHEN_LEMGO_KLAESCHEN_2026"));
+assert.equal(park.manualFairPricePerRide,true);
+assert.match(app,/function defaultFairPrice\(ride\) \{\s+if \(activeParkConfig\(\)\?\.manualFairPricePerRide === true\) return null;/);
 const version=html.match(/app\.js\?v=(\d+)/)?.[1];
 assert.ok(version && sw.includes("naehen-v"+version));
 assert.ok(sw.includes("./lemgo-klaeschen-2026-config.js?v="+version));
