@@ -1259,6 +1259,14 @@
     // Always hydrate the last local snapshot first so the park can render immediately,
     // even when Supabase is slow or temporarily unavailable.
     loadLocalParkState(parkSlug);
+    if (options.resumeDay) {
+      const day = options.resumeDay;
+      if (!resumableVisit(parkDay, parkSlug, currentUserId(), localMode) || String(parkDay.id) !== String(day.id)) {
+        sessions = [];
+        active = null;
+      }
+      parkDay = day;
+    }
 
     persistLocalState();
     switchView("homeView");
@@ -1276,11 +1284,7 @@
 
           // Keep whatever live ride objects may already have arrived.
           // Account sync only refreshes personal state around them.
-          renderParkDay();
-          renderStats();
-          renderLog();
-          renderProfile();
-          renderRides();
+          renderAll();
         })
         .catch((error) => {
           console.warn("Account-Parkdaten konnten nicht geladen werden", error);
@@ -1451,6 +1455,43 @@
     }
   }
 
+  function resumableVisit(day, slug, accountId, useLocalMode) {
+    if (!day?.id || day.ended_at || day.endedAt || !Object.hasOwn(PARKS, slug) ||
+        (day.park_slug || day.parkSlug || slug) !== slug) return false;
+    return useLocalMode ? !day.user_id || day.user_id === accountId : day.user_id === accountId;
+  }
+
+  function cachedResumeVisit(accountId, useLocalMode) {
+    return Object.keys(PARKS).map(slug => [
+      slug, store.get(parkStoreKey("naehen:parkDay", slug),
+        slug === "phantasialand" ? store.get("naehen:parkDay", null) : null)
+    ]).filter(([slug, day]) => resumableVisit(day, slug, accountId, useLocalMode))
+      .sort((a,b) => parkDayStartMs(b[1]) - parkDayStartMs(a[1]))[0] || null;
+  }
+
+  async function findResumeVisit(accountId, useLocalMode) {
+    if (!accountId) return null;
+    if (useLocalMode || !supa) return cachedResumeVisit(accountId, useLocalMode);
+    // Verify against the account first, so a visit ended on another device
+    // doesn't reopen. On a slow/offline connection, use only this user's cache.
+    let timeout;
+    try {
+      const rowQuery = supa.from("park_days").select("id,user_id,park_slug,started_at,ended_at")
+        .eq("user_id", accountId).is("ended_at", null).in("park_slug", Object.keys(PARKS))
+        .order("started_at", { ascending:false }).order("id", { ascending:false }).limit(1);
+      const result = await Promise.race([
+        rowQuery, new Promise(resolve => { timeout = setTimeout(() => resolve(null), 1800); })
+      ]);
+      if (result && !result.error && Array.isArray(result.data)) {
+        const day = result.data[0];
+        return resumableVisit(day, day?.park_slug, accountId, false) ? [day.park_slug, day] : null;
+      }
+    } catch (error) {
+      console.warn("Laufender Parktag konnte nicht geprüft werden", error);
+    } finally { clearTimeout(timeout); }
+    return cachedResumeVisit(accountId, false);
+  }
+
   async function enterApp(appUser, useLocalMode) {
     if (!canEnterApp()) {
       showGate("#installGate");
@@ -1504,6 +1545,15 @@
     const launchUrl = new URL(location.href);
     if (launchUrl.searchParams.get("inbox") === "1") {
       openPersonalInbox(launchUrl.searchParams.get("message"));
+      return;
+    }
+    const accountId = currentUserId();
+    const resume = await findResumeVisit(accountId, localMode);
+    // Do not steal focus if they chose a park, opened the inbox/archive, or
+    // switched accounts while the startup lookup was in flight.
+    if (resume && currentUserId() === accountId && !activeParkSlug && !selectedVenueKind &&
+        history.state?.naehenParkPicker && !$("#parkPicker")?.classList.contains("hidden")) {
+      await openPark(resume[0], { resumeDay:resume[1] });
     }
   }
 
@@ -1582,11 +1632,13 @@
       .limit(1);
 
     if (dayRevision !== parkDayRevision || activeParkSlug !== parkSlug || currentUserId() !== userId) return;
-    if (!activeDayResult.error && activeDayResult.data && activeDayResult.data.length) {
-      parkDay = activeDayResult.data[0];
-    } else {
-      parkDay = null;
+    if (activeDayResult.error) throw activeDayResult.error;
+    const confirmedDay = activeDayResult.data?.[0] || null;
+    if (String(confirmedDay?.id ?? "") !== String(parkDay?.id ?? "")) {
+      sessions = [];
+      active = null;
     }
+    parkDay = confirmedDay;
 
     if (parkDay) {
       const sessionResult = await supa

@@ -113,10 +113,10 @@ assert.ok(snowCss.includes('body[data-park="movie-park-germany"][data-season="ho
  snowCss.includes("prefers-reduced-motion:reduce") &&
  snowCss.includes('body[data-park="phantasialand"][data-season="wintertraum"]'),
  "Snow CSS must style both winter parks without leaking to other parks");
-assert.ok(sw.includes("naehen-v199") &&
+assert.ok(sw.includes("naehen-v200") &&
  html.includes('wintertraum-snow.js?v=191') &&
  html.includes('wintertraum-snow.css?v=191') &&
- html.includes('movie-christmas.css?v=199'),
+ html.includes('movie-christmas.css?v=200'),
  "New snow design must be delivered through versioned PWA assets");
 console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, PWA v191");
 
@@ -144,7 +144,7 @@ vm.runInContext(
  showCtx);
 (async()=>{
  assert.match(html,/id="movieChristmasLogging"/);
- assert.ok(sw.includes("'./movie-christmas.css?v=199'"));
+ assert.ok(sw.includes("'./movie-christmas.css?v=200'"));
  assert.equal(showCtx.movieChristmasShowsOn("2026-12-06").length,8);
  assert.equal(showCtx.movieChristmasShowsOn("2026-12-19").length,9);
  assert.equal(showCtx.movieChristmasShowsOn("2027-01-06").length,0);

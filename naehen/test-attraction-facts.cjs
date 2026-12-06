@@ -94,8 +94,8 @@ assert.ok(css.includes('body[data-park="movie-park-germany"] #rides .parkRideSpe
   css.includes('body[data-park="movie-park-germany"] #rideSheet .rideFactSources'),
   "Movie Park real specs must have responsive, readable cards and source links");
 assert.ok(html.includes('attraction-facts.js?v=192')&&html.includes('attraction-facts.css?v=192'));
-assert.ok(html.indexOf('attraction-facts.js?v=192')<html.indexOf('app.js?v=199'),"Catalog must load first");
-assert.ok(sw.includes("naehen-v199")&&sw.includes("'./attraction-facts.js'")&&sw.includes("'./attraction-facts.css'"));
+assert.ok(html.indexOf('attraction-facts.js?v=192')<html.indexOf('app.js?v=200'),"Catalog must load first");
+assert.ok(sw.includes("naehen-v200")&&sw.includes("'./attraction-facts.js'")&&sw.includes("'./attraction-facts.css'"));
 assert.ok(css.includes("parkRideSpecs")&&css.includes("rideFactGrid"));
 console.log("PASS attraction facts: "+epIds.length+" Europa-Park rides, "+phlIds.length+
   " Phantasialand rides, "+mpIds.length+" Movie Park attractions, sourced technical data, responsive cards, offline v192");
