@@ -29,9 +29,9 @@ assert.equal(season("2026-12-10").zone("The Old West"),"Wild West Christmas");
 assert.equal(season("2026-12-10").zone("Streets of New York"),"Rockefeller Plaza");
 assert.equal(season("2026-12-10").zone("nickelodeon LAND"),"Nickelodeon HoHoHoliday Land");
 assert.equal(getState("2026-12-10",{search:""},"phantasialand").zone("The Old West"),"The Old West","Other parks must keep original zone");
-const winterClosed=["iron-claw","nyc-transformer","crazy-surfer","area-51-top-secret",
+const winterClosed=["iron-claw","crazy-surfer","area-51-top-secret",
 "doras-big-river-adventure","stormy-cruise","spongebob-splash-bash"];
-assert.equal(season("2026-12-10").closed.size,7);
+assert.equal(season("2026-12-10").closed.size,6);
 for (const id of winterClosed) {
   assert.ok(season("2026-12-10").closed.has(id),"Official winter break missing "+id);
   assert.ok(park.rides.some(ride=>ride.id===id),"Missing ride to mark "+id);
@@ -41,13 +41,13 @@ for(const id of ["movie-park-studio-tour","roxy-4d"])
   assert.ok(season("2026-12-10").special.has(id),"Christmas edition indicator missing "+id);
 for (const text of [
   'document.body.dataset.season = "hollywood-christmas"', 'christmasSection.hidden',
-  'MOVIE_CHRISTMAS_EVENT_ACTIVE && MOVIE_CHRISTMAS_BREAK_IDS.has(ride.id)',
+  'MOVIE_CHRISTMAS_BREAK_IDS.has(ride.id)',
   '"WINTERPAUSE"',
-  'movieWinterBreak || (publicLive', 'movieChristmasZone(ride.zone, activeParkSlug)',
+  'rideAvailability(selectedDetailRide, activeParkSlug, publicLive)', 'movieChristmasZone(ride.zone, activeParkSlug)',
   'protocolSeasonForDay(day, parkSlug)', 'hollywood-christmas" : ""'
 ]) assert.ok(app.includes(text),"Season behavior missing: "+text);
 assert.ok(html.includes('id="movieChristmasSection"') && html.includes('aria-labelledby="movieChristmasTitle"') &&
-  html.includes('movie-christmas.css?v=196'),"Christmas spotlight and stylesheet must load");
+  html.includes('movie-christmas.css?v=197'),"Christmas spotlight and stylesheet must load");
 assert.equal((html.match(/class="mpcFeature mpcFeature--/g)||[]).length,4,"Four real Christmas highlight posters");
 assert.ok(html.includes("SHOWS")||html.includes("Show"),"Show destinations must be visible");
 assert.ok(html.includes("HC26_Parkplan_Flyer_Web.pdf"),"Official 2026 winter map required");
@@ -61,6 +61,30 @@ for(const token of [
   'data-winter-break="true"','@media(max-width:530px)','prefers-reduced-motion:reduce'
 ]) assert.ok(css.includes(token),"Incomplete holiday UI: "+token);
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length,"CSS braces mismatched");
-assert.ok(sw.includes("naehen-v196")&&sw.includes("'./movie-christmas.css'"),
+assert.ok(sw.includes("naehen-v197")&&sw.includes("'./movie-christmas.css'"),
   "The Christmas skin must ship with the service worker");
-console.log("PASS Movie Park Christmas: dates, preview, 32 rides, 7 winter breaks, 4 shows, UI, PWA v191");
+console.log("PASS Movie Park Christmas: dates, preview, 32 rides, 6 winter breaks, 4 shows, UI, PWA v191");
+
+const availabilityCode=app.slice(app.indexOf("  function rideAvailability("),app.indexOf("  function renderRides("));
+const availableAt=new Function("WINTERTRAUM_DATE","location","activeParkSlug",seasonCode+availabilityCode+"\nreturn rideAvailability;");
+const time=Date.parse("2026-12-06T14:00:00Z");
+const getAvailability=(id, isOpen, age, parkSlug="movie-park-germany", date="2026-12-06")=>{
+  const data = isOpen === null ? {id, source:"fallback"} : {
+    id, isOpen, source:"queue-times", lastUpdated:new Date(time-age*60000).toISOString()
+  };
+  return availableAt(date,{search:""},parkSlug)(data,parkSlug,true,time);
+};
+assert.deepEqual(getAvailability("nyc-transformer",null,0),{hasLive:false,disputed:true,winterBreak:false,closed:false,unknown:true});
+assert.equal(getAvailability("nyc-transformer",true,3).closed,false);
+assert.equal(getAvailability("nyc-transformer",false,3).closed,true);
+assert.equal(getAvailability("nyc-transformer",false,30).unknown,true);
+assert.equal(getAvailability("nyc-transformer",true,30).unknown,true);
+assert.equal(getAvailability("nyc-transformer",true,-60).unknown,true);
+assert.equal(getAvailability("crazy-surfer",null,0).winterBreak,true);
+assert.equal(getAvailability("crazy-surfer",false,3).winterBreak,true);
+assert.equal(getAvailability("crazy-surfer",true,3).winterBreak,false);
+assert.equal(getAvailability("crazy-surfer",true,30).winterBreak,true);
+assert.equal(getAvailability("crazy-surfer",null,0,"phantasialand").winterBreak,false);
+assert.equal(getAvailability("crazy-surfer",null,0,"movie-park-germany","2027-01-06").winterBreak,false);
+assert.equal(getAvailability("van-helsings-factory",false,30).unknown,true);
+console.log("PASS Movie Park: fresh operating reports take precedence, stale reports suppressed, NYC Transformer conflict shown");

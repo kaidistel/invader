@@ -52,9 +52,11 @@
   }
   const MOVIE_CHRISTMAS_HERO = "https://www.movieparkgermany.de/content/dam/mpg/images/christmas-images/start/HERO%20MPG%20%284%29.jpg";
   const MOVIE_CHRISTMAS_FALLBACK = "https://www.movieparkgermany.de/content/movie/de/plane-deinen-besuch/veranstaltungen/_jcr_content/responsiveGrid/cc32_distributivecar/1_card/image.coreimg.jpeg/1774256585449/mphc-banner--3-.jpeg";
-  // Exact official seasonal non-availability list; weather may affect additional rides.
+  // Park's published winter exclusions, except NYC Transformer: the official
+  // 2026 winter flyer lists it while the attraction page says it is unavailable.
+  const MOVIE_CHRISTMAS_DISPUTED_IDS = new Set(["nyc-transformer"]);
   const MOVIE_CHRISTMAS_BREAK_IDS = new Set([
-    "iron-claw", "nyc-transformer", "crazy-surfer", "area-51-top-secret",
+    "iron-claw", "crazy-surfer", "area-51-top-secret",
     "doras-big-river-adventure", "stormy-cruise", "spongebob-splash-bash"
   ]);
   const MOVIE_CHRISTMAS_SPECIAL_IDS = new Set(["movie-park-studio-tour", "roxy-4d"]);
@@ -2251,6 +2253,21 @@
     });
   }
 
+  // Keep the operating report and the published seasonal plan separate.
+  // Never let an old snapshot claim that a Movie Park ride is running now.
+  function rideAvailability(ride, parkSlug, publicLive, now = Date.now()) {
+    const movieWinter = parkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_EVENT_ACTIVE;
+    const disputed = movieWinter && MOVIE_CHRISTMAS_DISPUTED_IDS.has(ride.id);
+    const age = now - Date.parse(ride.lastUpdated);
+    const hasLive = publicLive && ride.source === "queue-times" &&
+      typeof ride.isOpen === "boolean" &&
+      (!movieWinter || (age >= -2 * 60000 && age <= 20 * 60000));
+    const winterBreak = movieWinter && MOVIE_CHRISTMAS_BREAK_IDS.has(ride.id) &&
+      !(hasLive && ride.isOpen);
+    const closed = winterBreak || (hasLive && ride.isOpen === false);
+    return {hasLive, disputed, winterBreak, closed, unknown: !closed && !hasLive};
+  }
+
   function renderRides() {
     refreshNightPlanner();
     const container = $("#rides");
@@ -2262,21 +2279,13 @@
     const visibleRides = rides
       .filter(ride => !isExcludedRide(ride.name, ride.id, activeParkSlug) && (activeFairZone === "all" || ride.zone === activeFairZone) && (!onlyFavorites || favorites.includes(ride.id)) && ride.name.toLowerCase().includes(rideSearch))
       .sort((a, b) => {
-        if (activeParkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_ACTIVE) {
-          const diff = Number(MOVIE_CHRISTMAS_BREAK_IDS.has(a.id)) - Number(MOVIE_CHRISTMAS_BREAK_IDS.has(b.id));
-          if (diff) return diff;
-        }
         if (!hasPublicLive) {
           if (activeParkConfig()?.sortMode === "configured") return 0;
           return a.name.localeCompare(b.name, "de");
         }
 
-        const aHasLive = a.source === "queue-times";
-        const bHasLive = b.source === "queue-times";
-        const aClosed = aHasLive && a.isOpen === false;
-        const bClosed = bHasLive && b.isOpen === false;
-        const aUnknown = !aHasLive || a.isOpen === null || a.isOpen === undefined;
-        const bUnknown = !bHasLive || b.isOpen === null || b.isOpen === undefined;
+        const { closed: aClosed, unknown: aUnknown } = rideAvailability(a, activeParkSlug, hasPublicLive);
+        const { closed: bClosed, unknown: bUnknown } = rideAvailability(b, activeParkSlug, hasPublicLive);
 
         const rank = (closed, unknown) => closed ? 2 : unknown ? 1 : 0;
         const rankDiff = rank(aClosed, aUnknown) - rank(bClosed, bUnknown);
@@ -2293,15 +2302,15 @@
       const fav = favorites.includes(ride.id);
       const world = worldForRide(ride.id);
       const artSrc = wintertraumRideImage(ride.id) || movieChristmasRideImage(ride.id) || (world ? (world.artUrl || (world.art ? "./assets/" + world.art + ".webp" : "")) : "");
-      const hasLive = hasPublicLive && ride.source === "queue-times";
-      const winterBreak = activeParkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_EVENT_ACTIVE && MOVIE_CHRISTMAS_BREAK_IDS.has(ride.id);
-      const closed = winterBreak || (hasLive && !ride.isOpen);
-      const unknown = !winterBreak && (!hasLive || ride.isOpen === null);
+      const {hasLive, disputed, winterBreak, closed, unknown} = rideAvailability(ride, activeParkSlug, hasPublicLive);
       const waitMain = winterBreak ? "✕" : closed ? "ZU" : unknown ? "–" : String(ride.wait);
-      const waitSub = winterBreak ? "WINTERPAUSE" : closed ? "GESCHLOSSEN" : unknown ? "KEINE LIVE-DATEN" : "MIN · LIVE";
+      const waitSub = winterBreak ? "WINTERPAUSE" : closed ? "GESCHLOSSEN" :
+        unknown ? (disputed ? "VOR ORT PRÜFEN" : "KEINE LIVE-DATEN") : "MIN · LIVE";
       const arrow = ride.trend === "down" ? "↓" : ride.trend === "up" ? "↑" : "→";
-      const trendText = winterBreak ? "im Weihnachtsbetrieb nicht verfügbar" : !hasLive ? "warte auf Live-Daten" : closed ? "aktuell geschlossen" : ride.delta ? arrow + " " + Math.abs(ride.delta) + " min" : "→ stabil";
-      const updated = hasPublicLive && ride.lastUpdated ? " · Stand " + new Date(ride.lastUpdated).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
+      const trendText = winterBreak ? "laut Park nicht im Weihnachtsbetrieb" :
+        unknown ? (disputed ? "widersprüchliche Winterangaben" : "keine aktuelle Betriebsmeldung") :
+        closed ? "aktuell geschlossen gemeldet" : ride.delta ? arrow + " " + Math.abs(ride.delta) + " min" : "→ stabil";
+      const updated = hasLive && ride.lastUpdated ? " · Stand " + new Date(ride.lastUpdated).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
       const sr = ride.singleRider ? "<span class=\"rideSrLabel\">👤 SR</span><span class=\"rideMetaDivider\">·</span>" : "";
       const newBadge = (ride.new2026 ? "<span class=\"rideBadgeNew\">✦ NEU 2026</span>" : "") +
         (winterBreak ? "<span class=\"mpcRideBadge mpcRideBadge--closed\">❄ WINTERPAUSE</span>" :
@@ -4195,7 +4204,9 @@
     const postedWaitField = $("#postedWaitField");
     const supportsPostedWait = activeParkConfig()?.supportsPostedWait !== false;
     if (postedWaitField) postedWaitField.classList.toggle("hidden", !supportsPostedWait);
-    $("#postedWait").value = supportsPostedWait && selectedRide.source === "queue-times" && selectedRide.isOpen ? selectedRide.wait : "";
+    $("#postedWait").value = supportsPostedWait &&
+      rideAvailability(selectedRide, activeParkSlug, parkHasPublicLiveWaits()).hasLive &&
+      selectedRide.isOpen ? selectedRide.wait : "";
 
     const fairPriceField = $("#fairPriceField");
     const fairPriceInput = $("#fairPriceInput");
@@ -4651,13 +4662,14 @@
       }
     }
     $("#worldCaption").textContent = world?.line || "Deine nächste Nähung.";
-    const movieWinterBreak = activeParkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_EVENT_ACTIVE && MOVIE_CHRISTMAS_BREAK_IDS.has(selectedDetailRide.id);
     $("#rideTitle").textContent = selectedDetailRide.name;
     $("#rideZone").textContent = activeParkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_ACTIVE
       ? movieChristmasZone(selectedDetailRide.zone, activeParkSlug) + " · HOLLYWOOD CHRISTMAS"
       : world?.label || selectedDetailRide.zone || activeParkConfig()?.name || "Park";
 
     const publicLive = parkHasPublicLiveWaits();
+    const {hasLive, disputed, winterBreak:movieWinterBreak, closed} =
+      rideAvailability(selectedDetailRide, activeParkSlug, publicLive);
     const waitCaption = $("#rideSheet .waitCaption");
     $("#rideDetailWait").classList.toggle("hidden", !publicLive);
     waitCaption?.classList.toggle("hidden", !publicLive);
@@ -4673,7 +4685,7 @@
       $("#rideDetailStatus").textContent = venueIsFair()
         ? "🎡 Fahrgeschäft · ohne Queue-Timer. Fahrt und tatsächlichen Preis direkt eintragen."
         : (rideFacts.length ? rideFacts.join(" · ") + " · " : "") + noLiveText;
-    } else if (selectedDetailRide.source === "queue-times") {
+    } else if (hasLive) {
       $("#rideDetailWait").textContent = selectedDetailRide.isOpen ? selectedDetailRide.wait + " min" : "Geschlossen";
       $("#rideDetailStatus").textContent = selectedDetailRide.isOpen ? "Als geöffnet gemeldet · Daten von Queue-Times, keine offizielle Park-Livezeit." : "Attraktion wird aktuell als geschlossen gemeldet.";
     } else {
@@ -4684,10 +4696,14 @@
     if (movieWinterBreak) {
       $("#rideDetailStatus").textContent = "❄ Während Hollywood Christmas offiziell nicht verfügbar. Bei anderen Attraktionen ist die Öffnung zusätzlich wetterabhängig.";
       if (publicLive) $("#rideDetailWait").textContent = "Winterpause";
+    } else if (disputed && !hasLive) {
+      $("#rideDetailWait").textContent = "Status unklar";
+      $("#rideDetailStatus").textContent =
+        "Der Winterflyer führt NYC Transformer, die Attraktionsseite meldet ihn als nicht verfügbar. Ohne aktuelle Betriebsmeldung bitte vor Ort prüfen.";
     }
     renderRideExtraFacts(selectedDetailRide, world);
 
-    $("#rideQueueBtn").disabled = movieWinterBreak || (publicLive && selectedDetailRide.source === "queue-times" && !selectedDetailRide.isOpen);
+    $("#rideQueueBtn").disabled = closed;
     $("#rideQueueBtn").textContent = movieWinterBreak ? "❄ WINTERPAUSE" : venueIsFair() ? "🧵 FAHRT EINTRAGEN" : "🧵 ANSTELLEN";
     $("#srCommunity").innerHTML = venueIsFair()
       ? ""
