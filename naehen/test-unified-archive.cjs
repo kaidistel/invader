@@ -36,7 +36,7 @@ const read={get:(key,fallback)=>records[key]??fallback};
 const mergeStart=code.indexOf("  function hasFinishedSession(");
 const mergeEnd=code.indexOf("  function cloudQueuePayload(",mergeStart);
 assert.ok(mergeStart>0&&mergeEnd>mergeStart);
-const mergeSessions=new Function(code.slice(mergeStart,mergeEnd)+"\nreturn mergeSessionSnapshots;")();
+const mergeSessions=new Function("const isGameSession = row => row?.rideId === \"wintershow-movie-christmas-eisstockschiessen\";\n" + code.slice(mergeStart,mergeEnd)+"\nreturn mergeSessionSnapshots;")();
 const utilities=new Function("store","PARKS","parkStoreKey","activeParkSlug","parkArchive","normalizeArchiveEntry","parkDayStartMs","mergeSessionSnapshots",
   code.slice(sourceStart,sourceEnd)+"\nreturn {localGlobalArchive,mergeGlobalArchiveEntries};");
 const normal=(entry,slug)=>({day:entry.day,sessions:entry.sessions.map(session=>({...session,parkSlug:slug}))});
@@ -51,12 +51,12 @@ const operatorEnd=code.indexOf("  function renderSpecialVenueMap(",operatorStart
 assert.ok(operatorStart>0&&operatorEnd>operatorStart);
 const park={slug:"hamburg-winterdom-2026",kind:"fair",name:"Hamburger Winterdom",receiptTitle:"WINTERDOM"};
 const entries={"winterdom26-mayday":{id:"winterdom26-mayday",name:"Mayday",operatorFull:"Meyer / Horlbeck"}};
-const ctx=new Function("PARKS","venueIsFair","canonicalRideForPark","fallbackRidesFor","activeParkSlug","escapeHtml","formatEuro","rideTimeLabel",
+const ctx=new Function("PARKS","venueIsFair","canonicalRideForPark","fallbackRidesFor","activeParkSlug","escapeHtml","formatEuro","rideTimeLabel","fairTicketNote",
  code.slice(operatorStart,operatorEnd)+"\nreturn {operatorForSession,fairReceiptHtml};")(
  {[park.slug]:park},slug=>slug===park.slug,
  (id)=>entries[id]||null,()=>Object.values(entries),park.slug,
  s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),
- n=>Number(n).toFixed(2)+" €",()=>"13:30");
+ n=>Number(n).toFixed(2)+" €",()=>"13:30",()=>"");
 const day={park_slug:park.slug,started_at:"2026-11-14T12:00:00Z"};
 const receipt=ctx.fairReceiptHtml([
  {rideId:"winterdom26-mayday",rideName:"Mayday",status:"ridden",priceEuro:0,startedAt:10},

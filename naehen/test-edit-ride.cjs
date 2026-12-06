@@ -80,7 +80,7 @@ function fixture(state = {}) {
       const toast = (message) => cache.set("toast", message);
       const renderAll = () => cache.set("rendered", true);
       const currentUserId = () => owner;
-      const isShowSession = row => row.rideName === "show";
+      const isNonRideSession = row => row.rideName === "show";
       const escapeHtml = String, parkStoreKey = (base, slug) => base + ":" + slug;
       const parkDayStartMs = row => Date.parse(row.started_at), parkDayEndMs = row => Date.parse(row.ended_at) || 0;
       const minutesRounded = n => Math.round(n / 60000), venueIsFair = slug => slug === "fair";

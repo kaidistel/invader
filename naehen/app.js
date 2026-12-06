@@ -121,8 +121,21 @@
     "pulse-of-rookburgh": "Pulse of Rookburgh",
     "magic-symphony": "Magic Symphony"
   });
-  function isShowSession(session) {
+  // Keep the existing non-ride prefix so cloud ride counts exclude games too.
+  const MOVIE_ICE_STOCK_ID = "wintershow-movie-christmas-eisstockschiessen";
+  const MOVIE_ICE_STOCK_NAME = "Eisstockschießen";
+  function isGameSession(session) {
+    return session?.rideId === MOVIE_ICE_STOCK_ID;
+  }
+  function isNonRideSession(session) {
     return String(session?.rideId || "").startsWith("wintershow-");
+  }
+  function isShowSession(session) {
+    return isNonRideSession(session) && !isGameSession(session);
+  }
+  function iceStockWinner(session) {
+    if (!isGameSession(session)) return "";
+    return /^Eisstockschießen · Gewinner: (Ben|Kai)$/.exec(session.rideName)?.[1] || "";
   }
   function winterShowCount(sourceSessions) {
     return (sourceSessions || []).filter(item => item.status === "ridden" && isShowSession(item)).length;
@@ -638,7 +651,7 @@
   let active = store.get("naehen:active", null);
   let favorites = store.get("naehen:favorites", ["taron", "fly", "black-mamba"]);
   let favoriteSettings = store.get("naehen:favoriteSettings", {});
-  let totalRideCount = store.get("naehen:totalRideCount", sessions.filter((s) => s.status === "ridden" && !isShowSession(s)).length);
+  let totalRideCount = store.get("naehen:totalRideCount", sessions.filter((s) => s.status === "ridden" && !isNonRideSession(s)).length);
   let srReportsLocal = store.get("naehen:srReports", []);
   let parkArchive = [];
   let globalArchiveEntries = [];
@@ -968,7 +981,7 @@
 
     totalRideCount = store.get(
       parkStoreKey("naehen:totalRideCount", parkSlug),
-      sessions.filter((session) => session.status === "ridden" && !isShowSession(session)).length
+      sessions.filter((session) => session.status === "ridden" && !isNonRideSession(session)).length
     );
   }
 
@@ -1541,8 +1554,7 @@
       const local = localDays.get(String(day.id))?.sessions || [];
       const remoteById = new Map(remote.map((session) => [String(session.id), session]));
       local.forEach((session) => {
-        if (hasFinishedSession(session) &&
-            !hasFinishedSession(remoteById.get(String(session.id)))) needsRepair.push(session);
+        if (finishedSessionNeedsRepair(session, remoteById.get(String(session.id)))) needsRepair.push(session);
       });
       return { day, sessions: mergeSessionSnapshots(local, remote) };
     });
@@ -1588,9 +1600,9 @@
       if (!sessionResult.error) {
         const remote = (sessionResult.data || []).map((row) => dbSessionToClient(row, parkSlug));
         const remoteById = new Map(remote.map((session) => [String(session.id), session]));
-        const recover = sessions.filter((session) => hasFinishedSession(session) &&
+        const recover = sessions.filter((session) =>
           String(session.parkDayId) === String(parkDay.id) &&
-          !hasFinishedSession(remoteById.get(String(session.id))));
+          finishedSessionNeedsRepair(session, remoteById.get(String(session.id))));
         sessions = mergeSessionSnapshots(sessions, remote);
         for (const session of recover) await repairCachedFinishedSession(session, currentUserId());
       }
@@ -1668,6 +1680,11 @@
       Number.isFinite(Number(session.endedAt)) && Number(session.endedAt) > 0;
   }
 
+  function finishedSessionNeedsRepair(local, cloud) {
+    return hasFinishedSession(local) && (!hasFinishedSession(cloud) ||
+      (isGameSession(local) && local.synced === false && local.rideName !== cloud.rideName));
+  }
+
   // Prefer genuine completed local sessions over stale cloud 'waiting' snapshots.
   // Preserve every unique session rather than letting one archive source replace another.
   function mergeSessionSnapshots(localSessions = [], cloudSessions = []) {
@@ -1677,7 +1694,7 @@
     (localSessions || []).forEach((local) => {
       if (!local) return;
       const key = keyFor(local), cloud = combined.get(key);
-      if (!cloud || (hasFinishedSession(local) && !hasFinishedSession(cloud))) {
+      if (!cloud || finishedSessionNeedsRepair(local, cloud)) {
         combined.set(key, local);
       } else {
         // A cloud without ticket_metadata must not erase locally remembered combo purchases.
@@ -1908,6 +1925,7 @@
     renderStats();
     renderWinterShowStatus();
     renderMovieChristmasShows();
+    renderIceStock();
     renderLog();
     renderParkArchive();
     renderProfile();
@@ -2444,7 +2462,7 @@
 
   function buildDayFacts(day, sourceSessions, parkSlug = activeParkSlug || day?.park_slug || "phantasialand") {
     const allSessions = (sourceSessions || []).map((session) => localizeStoredSession(session, parkSlug));
-    const ridden = allSessions.filter((session) => session.status === "ridden" && !isShowSession(session));
+    const ridden = allSessions.filter((session) => session.status === "ridden" && !isNonRideSession(session));
     const shows = winterShowCount(allSessions);
     const aborted = allSessions.filter((session) => session.status === "aborted");
     const queueDurations = ridden
@@ -2748,7 +2766,7 @@
   function protocolDayPhoto(entry, parkSlug, season = "") {
     const sessionsForDay = entry?.sessions || [];
     const candidates = sessionsForDay.filter(session =>
-      session.status === "ridden" && !isShowSession(session));
+      session.status === "ridden" && !isNonRideSession(session));
     const featured = candidates.find(session => protocolArtwork(
       protocolSessionRideId(session, parkSlug), parkSlug, season)) ||
       sessionsForDay.find(session => protocolArtwork(
@@ -2787,7 +2805,7 @@
     const visible = all.filter(entry => globalArchiveFilter === "all" ||
       (globalArchiveFilter === "fair" ? venueIsFair(entry.day.park_slug) : !venueIsFair(entry.day.park_slug)));
     const ridden = visible.reduce((sum, entry) =>
-      sum + entry.sessions.filter(session => session.status === "ridden" && !isShowSession(session)).length, 0);
+      sum + entry.sessions.filter(session => session.status === "ridden" && !isNonRideSession(session)).length, 0);
     const shows = visible.reduce((sum, entry) => sum + winterShowCount(entry.sessions), 0);
     const queueMs = visible.reduce((sum, entry) =>
       sum + buildDayFacts(entry.day, entry.sessions, entry.day.park_slug).queueMs, 0);
@@ -2994,13 +3012,13 @@
     const chronological = entry.sessions.slice().sort((a,b) => loggedRideTimeMs(a) - loggedRideTimeMs(b));
     const timeline = chronological.length
       ? chronological.map(session => {
-          const duration = isShowSession(session) ? "✓ Gesehen" : (session.duration === null || session.duration === undefined ? "–" : Number.isFinite(Number(session.duration)) ? minutesRounded(session.duration) + " min" : "–");
-          const state = isShowSession(session) ? "Show" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
+          const duration = isGameSession(session) ? "✓ Gespielt" : isShowSession(session) ? "✓ Gesehen" : (session.duration === null || session.duration === undefined ? "–" : Number.isFinite(Number(session.duration)) ? minutesRounded(session.duration) + " min" : "–");
+          const state = isGameSession(session) ? "Spiel" : isShowSession(session) ? "Show" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
           const operator = operatorForSession(session, parkSlug);
           return "<div class=\"archiveRideRow protocolTimelineRow\">" + protocolPhoto(protocolSessionRideId(session, parkSlug), parkSlug, protocolSeasonForDay(day, parkSlug)) +
             "<div><b>" + escapeHtml(session.rideName) + "</b>" +
             "<small>" + escapeHtml(rideTimeLabel(session)) + " · " +
-            (isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
+            (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
             admissionNoteHtml(session) +
             (operator ? "<small class=\"archiveOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
             "</div><div><b>" + escapeHtml(duration) + "</b><small>" + escapeHtml(state) + "</small>" +
@@ -3231,7 +3249,7 @@
   }
 
   function renderStats() {
-    const ridden = sessions.filter((item) => item.status === "ridden" && !isShowSession(item));
+    const ridden = sessions.filter((item) => item.status === "ridden" && !isNonRideSession(item));
     const isWinter = activeParkSlug === "phantasialand" && WINTERTRAUM_ACTIVE;
     $("#ridesToday").textContent = ridden.length + "×";
     const showStat = $("#winterShowStat");
@@ -3256,7 +3274,7 @@
   // The ride_id prefix distinguishes shows in cloud snapshots and archived days.
   function renderWinterShowStatus() {
     if (activeParkSlug !== "phantasialand" || !WINTERTRAUM_ACTIVE) return;
-    const ridesDone = sessions.filter(row => row.status === "ridden" && !isShowSession(row)).length;
+    const ridesDone = sessions.filter(row => row.status === "ridden" && !isNonRideSession(row)).length;
     const showsDone = winterShowCount(sessions);
     const total = $("#winterExperienceTotal");
     const breakdown = $("#winterExperienceBreakdown");
@@ -3271,6 +3289,88 @@
       const caption = button.closest(".wintertraumShow")?.querySelector("[data-winter-show-count]");
       if (caption) caption.textContent = count ? count + "× gesehen · gespeichert" : "Noch nicht eingetragen";
     });
+  }
+
+  function iceStockAvailable() {
+    if (activeParkSlug !== "movie-park-germany") return false;
+    const date = movieChristmasVisitDate();
+    return date >= "2026-11-27" && date <= "2027-01-05";
+  }
+
+  function currentIceStock() {
+    return parkDay && sessions.find(item => isGameSession(item) && item.status === "ridden" &&
+      String(item.parkDayId) === String(parkDay.id));
+  }
+
+  function renderIceStock() {
+    const section = $("#movieIceStock");
+    if (!section) return;
+    section.hidden = !iceStockAvailable();
+    if (section.hidden) return;
+    const game = currentIceStock();
+    const winner = iceStockWinner(game);
+    const played = $("#movieIceStockPlayed");
+    played.textContent = game ? "✓ Gespielt" : "Spiel abhaken";
+    played.disabled = !!game || savingWinterShow;
+    const result = $("#movieIceStockResult");
+    result.hidden = !game;
+    $("#movieIceStockWinner").textContent = winner ? "Gewinner: " + winner : "Wer hat gewonnen?";
+    result.querySelectorAll("[data-ice-stock-winner]").forEach(button => {
+      button.disabled = savingWinterShow;
+      button.setAttribute("aria-pressed", String(winner === button.dataset.iceStockWinner));
+    });
+  }
+
+  function iceStockRecap(sourceSessions) {
+    const game = (sourceSessions || []).find(item => isGameSession(item) && item.status === "ridden");
+    const winner = iceStockWinner(game);
+    return game ? '<div class="recapBox"><b>🥌 Eisstockschießen</b><p>' +
+      (winner ? "Gewinner: " + escapeHtml(winner) : "Gespielt · kein Gewinner eingetragen") + "</p></div>" : "";
+  }
+
+  async function saveIceStock(winner = "") {
+    if (!iceStockAvailable() || changingParkDay || savingWinterShow ||
+        (winner !== "" && winner !== "Ben" && winner !== "Kai")) return;
+    if (!parkDay) {
+      toast("🧵 Erst den Parktag starten, dann das Spiel abhaken.");
+      $("#parkDayBtn")?.scrollIntoView({ behavior:"smooth", block:"center" });
+      return;
+    }
+    const userId = currentUserId();
+    if (parkDay.park_slug !== "movie-park-germany" || (parkDay.user_id && parkDay.user_id !== userId)) return;
+    const existing = currentIceStock();
+    if ((!existing && winner) || (existing && (!winner || iceStockWinner(existing) === winner))) return;
+    const now = Date.now();
+    // The existing ride_name column round-trips the per-visit result even on
+    // older installations, without new schema or exposing it outside the log.
+    const session = {
+      ...(existing || {id:createId(), rideId:MOVIE_ICE_STOCK_ID, parkSlug:activeParkSlug,
+        type:"regular", posted:null, priceEuro:null, duration:null, startedAt:now,
+        endedAt:now, status:"ridden", parkDayId:parkDay.id}),
+      rideName: MOVIE_ICE_STOCK_NAME + (winner ? " · Gewinner: " + winner : ""),
+      synced:false
+    };
+    savingWinterShow = true;
+    sessions = existing ? sessions.map(item => item.id === existing.id ? session : item) : [session, ...sessions];
+    persistLocalState();
+    renderAll();
+    try {
+      if (supa && userId) {
+        await saveFinishedToCloud(session, userId);
+        if (activeParkSlug !== session.parkSlug || currentUserId() !== userId ||
+            !sessions.some(item => item.id === session.id && item.rideName === session.rideName)) return;
+        session.synced = true;
+        persistLocalState();
+      }
+      toast(winner ? "🥌 Gewinner gespeichert: " + winner : "🥌 Spiel abgehakt.");
+    } catch (error) {
+      console.warn("Eisstockschießen lokal gespeichert, Cloud-Sync folgt", error);
+      toast("🥌 Lokal gespeichert. Cloud-Sync wird später erneut versucht.");
+    } finally {
+      savingWinterShow = false;
+      renderIceStock();
+      renderMovieChristmasShows();
+    }
   }
 
   function renderMovieChristmasShows() {
@@ -3361,6 +3461,7 @@
       savingWinterShow = false;
       renderWinterShowStatus();
       renderMovieChristmasShows();
+      renderIceStock();
     }
   }
 
@@ -3386,11 +3487,11 @@
     }
     const repeatId = String(directRepeatSource()?.id ?? "");
     container.innerHTML = sessions.slice().sort((a,b) => loggedRideTimeMs(b) - loggedRideTimeMs(a)).map(session => {
-      const duration = isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
+      const duration = isGameSession(session) ? "Gespielt" : isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
         ? (session.status === "ridden" && session.priceEuro !== null && session.priceEuro !== undefined
           ? formatEuro(session.priceEuro) : "–")
         : (session.duration === null || session.duration === undefined ? "läuft" : minutesRounded(session.duration) + " min");
-      const state = isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
+      const state = isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
       const operator = operatorForSession(session, session.parkSlug || activeParkSlug);
       const ticketNote = fairTicketNote(session);
       const deletable = !!parkDay && ["ridden","aborted"].includes(session.status) && (!active || String(active.id) !== String(session.id));
@@ -3402,7 +3503,7 @@
         (operator ? "<small class=\"logOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
         (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
         admissionNoteHtml(session) +
-        "<small>" + (isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
+        "<small>" + (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
         escapeHtml(rideTimeLabel(session)) +
         "</small></div><div class=\"logEntryActions\"><b>" + escapeHtml(duration) + "</b><small>" +
         escapeHtml(state) + "</small>" + editRideButtonHtml(session, parkDay) + (deletable ? "<button type=\"button\" class=\"logDeleteBtn\" data-delete-log-id=\"" + escapeHtml(String(session.id)) + "\" aria-label=\"Eintrag " + escapeHtml(session.rideName) + " löschen\">🗑 Löschen</button>" : "") +
@@ -3414,7 +3515,7 @@
   let savingRideEdit = false;
 
   function editRideButtonHtml(session, day, archived = false) {
-    if (!day?.id || !session?.id || session.status !== "ridden" || isShowSession(session)) return "";
+    if (!day?.id || !session?.id || session.status !== "ridden" || isNonRideSession(session)) return "";
     return '<button type="button" class="rideEditBtn" data-edit-ride-id="' + escapeHtml(String(session.id)) +
       '" data-edit-ride-day="' + escapeHtml(String(day.id)) + '"' +
       (archived ? ' data-edit-ride-archive="true"' : "") +
@@ -3506,7 +3607,7 @@
     const id = button.dataset.editRideId;
     const session = target?.sessions.find((item) => String(item.id) === id);
     const userId = currentUserId();
-    if (!session || session.status !== "ridden" || isShowSession(session) ||
+    if (!session || session.status !== "ridden" || isNonRideSession(session) ||
         (target.day.user_id && target.day.user_id !== userId) ||
         (session.user_id && session.user_id !== userId) ||
         (session.parkDayId && String(session.parkDayId) !== String(target.day.id) &&
@@ -3546,7 +3647,7 @@
   function openRideEdit(button) {
     const target = editRideTarget(button);
     const session = target?.sessions.find((item) => String(item.id) === button.dataset.editRideId);
-    if (!session || session.status !== "ridden" || isShowSession(session) || $(".rideEditDialog")) return;
+    if (!session || session.status !== "ridden" || isNonRideSession(session) || $(".rideEditDialog")) return;
     const fair = venueIsFair(target.day.park_slug || target.day.parkSlug || session.parkSlug || activeParkSlug);
     const editor = document.createElement("dialog");
     editor.className = "rideEditDialog";
@@ -3601,7 +3702,7 @@
   }
 
   async function deleteCurrentDayEntry(sessionId) {
-    if (!parkDay || savingDirectRepeat) return;
+    if (!parkDay || savingDirectRepeat || savingWinterShow) return;
     const session = sessions.find(item => String(item.id) === String(sessionId));
     if (!session || (active && String(active.id) === String(session.id))) return;
     if (session.ticketComboRole === "purchase" &&
@@ -3623,7 +3724,7 @@
       }
     }
     sessions = sessions.filter(item => String(item.id) !== String(sessionId));
-    if (session.status === "ridden" && !isShowSession(session)) totalRideCount = Math.max(0, totalRideCount - 1);
+    if (session.status === "ridden" && !isNonRideSession(session)) totalRideCount = Math.max(0, totalRideCount - 1);
     persistLocalState();
     renderAll();
     toast("🗑 Eintrag gelöscht.");
@@ -3642,7 +3743,7 @@
           session.parkSlug !== activeParkSlug || !hasFinishedSession(session)) return newest;
       return !newest || Number(session.endedAt) > Number(newest.endedAt) ? session : newest;
     }, null);
-    return latest?.status === "ridden" && !isShowSession(latest) ? latest : null;
+    return latest?.status === "ridden" && !isNonRideSession(latest) ? latest : null;
   }
 
   function directRepeatButtonHtml(session) {
@@ -5148,6 +5249,7 @@
           recapStat(fact.shows + "×", "Shows") +
           recapStat(fact.experiences + "×", "Erlebnisse gesamt") +
           recapStat(fact.uniqueShows, "unterschiedliche Shows") + "</div></div>" : "") +
+      iceStockRecap(sourceSessions) +
       "<div class=\"recapBox nerdRecap\"><b>🤓 Nerd-Modus</b><div class=\"nerdGrid\">" +
         recapStat(minutesRounded(fact.avgQueueMs) + "m", "Ø Queue") +
         recapStat(minutesRounded(fact.medianQueueMs) + "m", "Median") +
@@ -5335,6 +5437,11 @@
       }
     });
 
+    $("#movieIceStockPlayed")?.addEventListener("click", () => void saveIceStock());
+    $("#movieIceStockResult")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-ice-stock-winner]");
+      if (button) void saveIceStock(button.dataset.iceStockWinner);
+    });
     $("#movieChristmasLogging")?.addEventListener("click", event => {
       const button = event.target.closest("[data-record-movie-show]");
       if (button) void recordWinterShow(button.dataset.recordMovieShow, "movie-park-germany");

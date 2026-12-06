@@ -572,3 +572,14 @@ body[data-park="movie-park-germany"][data-season="hollywood-christmas"] #homeVie
 @media(max-width:480px){
  body[data-park="movie-park-germany"][data-season="hollywood-christmas"] #homeView>.hero .stats:has(#winterShowStat:not([hidden])) .stat{padding:9px 3px;text-align:center}
 }
+
+.mpcIceStock[hidden],.mpcIceStockResult[hidden]{display:none!important}
+.mpcIceStock{margin:0 0 16px;padding:12px 14px;border:1px solid #f5ca9579;border-radius:12px;background:#102537;color:#fff3de}
+.mpcIceStockMain,.mpcIceStockResult{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mpcIceStockMain{justify-content:space-between}
+.mpcIceStockMain h2{margin:2px 0;color:#ffe0ae;font:800 17px/1.3 var(--mpc-ui)}
+.mpcIceStockMain small{font-size:10px;font-weight:800;letter-spacing:.04em}
+.mpcIceStockResult{margin-top:8px;padding-top:8px;border-top:1px solid #ffd99c39}
+.mpcIceStockResult span{margin-right:auto;min-width:120px;font-size:13px;font-weight:750}
+.mpcIceStockResult .mpcShowBtn{min-width:50px;background:#1b3245;color:#ffe0ae}
+.mpcIceStockResult .mpcShowBtn[aria-pressed="true"]{background:#ffe0ae;color:#172938}

@@ -27,7 +27,8 @@ function fixture({cloud = false, autoFail = false} = {}) {
     let parkDay={id:"day"}, activeParkSlug="phantasialand", active=null, finishingQueue=false, savingRideEdit=false, changingParkDay=false,
       sessions=[source], totalRideCount=1, userId=${cloud ? '"user"' : "null"}, localMode=${!cloud}, supa=${cloud};
     const $=selector=>selector==="#log"?log:null, currentUserId=()=>userId;
-    const venueIsFair=slug=>(slug??activeParkSlug)==="fair", isShowSession=s=>s.rideId.startsWith("wintershow-");
+    const venueIsFair=slug=>(slug??activeParkSlug)==="fair", isNonRideSession=s=>s.rideId.startsWith("wintershow-");
+    const isGameSession=()=>false, isShowSession=isNonRideSession;
     const hasFinishedSession=s=>["ridden","aborted"].includes(s.status)&&Number.isFinite(s.endedAt)&&s.endedAt>0;
     const escapeHtml=String, operatorForSession=()=>"", fairTicketNote=()=>"", protocolSeasonForDay=()=>"",
       protocolCardAttrs=()=>"", protocolPhoto=()=>"", protocolSessionRideId=()=>"", admissionNoteHtml=()=>"",

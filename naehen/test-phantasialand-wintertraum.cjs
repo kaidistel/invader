@@ -35,7 +35,7 @@ assert.ok(app.includes('fact.experiences + "×", "Erlebnisse gesamt"'),
   "Daily recap must include Rides + Shows combined");
 assert.ok(app.includes('fact.shows ? fact.shows + "×" : fact.uniqueRides'),
   "Archived days must show correct show count");
-assert.ok(app.includes('!isShowSession(session)') && app.includes('!isShowSession(item)'),
+assert.ok(app.includes('!isNonRideSession(session)') && app.includes('!isNonRideSession(item)'),
   "Ride-only metrics must not count show entries");
 assert.ok(css.includes("inset:auto!important;left:auto!important;bottom:auto!important;"),
   "Winter picker badge must not cover the entire park card");

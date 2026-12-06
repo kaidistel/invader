@@ -30,7 +30,7 @@ const worlds={
   "europa-park":{"voltron-nevera":{artUrl:"https://example.org/voltron.jpg"}}
 };
 const functions=new Function(
-  "isWintertraumDay","worldForRide","PARKS","escapeHtml","isShowSession",
+  "isWintertraumDay","worldForRide","PARKS","escapeHtml","isNonRideSession",
   "WINTERTRAUM_RIDE_ART","EUROPA_HALLOWINTER_ART",
   "canonicalRideForPark","slugRide","document",
   app.slice(start,end)+"\nreturn {protocolSeasonForDay,protocolArtwork,protocolPhoto,protocolDayPhoto,protocolCardAttrs,protocolPhotoCandidates,protocolSessionRideId};");
@@ -89,8 +89,8 @@ for(const token of ["#log .logItem",".archiveDayCard",".protocolPhoto",".protoco
 }
 assert.ok(css.includes("linear-gradient") && css.includes("opacity:.88!important"),
   "Readable overlays must sit above pictures, without changing foreground opacity");
-assert.ok(html.includes('protocols.css?v=188') && html.includes('app.js?v=197') &&
-  sw.includes("'./protocols.css'") && sw.includes("naehen-v197"),
+assert.ok(html.includes('protocols.css?v=188') && html.includes('app.js?v=198') &&
+  sw.includes("'./protocols.css'") && sw.includes("naehen-v198"),
   "PWA must ship the photo protocol redesign as version 186");
 assert.ok(app.includes('admissionType: row.ticket_metadata?.admissionType') &&
   app.includes('admissionType: session.admissionType') &&
