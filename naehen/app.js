@@ -5,10 +5,10 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const cfg = window.NAEHEN_CONFIG || {};
   // This Phantasialand-only winter design switches off after 24 January 2027.
-  function phantasialandLocalDate() {
+  function phantasialandLocalDate(date = new Date()) {
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric"
-    }).formatToParts(new Date());
+    }).formatToParts(date);
     const part = type => parts.find(item => item.type === type)?.value || "";
     return part("year") + "-" + part("month") + "-" + part("day");
   }
@@ -23,6 +23,33 @@
   const MOVIE_CHRISTMAS_PREVIEW = new URLSearchParams(location.search).get("christmas") === "1";
   const MOVIE_CHRISTMAS_ACTIVE = (WINTERTRAUM_DATE >= "2026-11-26" && WINTERTRAUM_DATE <= "2027-01-05") || MOVIE_CHRISTMAS_PREVIEW;
   const MOVIE_CHRISTMAS_EVENT_ACTIVE = WINTERTRAUM_DATE >= "2026-11-27" && WINTERTRAUM_DATE <= "2027-01-05";
+  // Official show programme: https://www.movieparkgermany.de/christmas/shows
+  const MOVIE_CHRISTMAS_SHOWS = Object.freeze({
+    "meet-santa-friends": {name:"Meet Santa & Friends", place:"Saloon"},
+    "great-christmas-magic-show": {name:"The Great Christmas Magic Show", place:"Studio 7 · Christian Farla"},
+    "nickelodeon-street-show": {name:"Nickelodeon Street Show", place:"Nickelodeon LAND · bei Parköffnung um 12 Uhr"},
+    "night-of-wonder": {name:"Night of Wonder", place:"Van Helsing’s Club"},
+    "nickelodeon-dance-party": {name:"Nickelodeon Dance Party Christmas Edition", place:"Nickelodeon LAND"},
+    "christmas-tree-celebration": {name:"Christmas Tree Celebration", place:"Eingang · großer Weihnachtsbaum"},
+    "parade-of-celebration": {name:"Movie Park’s Parade of Celebration – Winter Edition", place:"Christmas Boulevard USA"},
+    "hollywood-christmas-lights": {name:"Hollywood Christmas Lights", place:"Eingang · großer Weihnachtsbaum"},
+    "leslie-b-harmonies": {name:"Leslie B. Harmonies", place:"Saloon · Gospelchor"}
+  });
+  const MOVIE_CHRISTMAS_GOSPEL_DATES = new Set([
+    "2026-12-05", "2026-12-19", "2026-12-20", "2026-12-27", "2027-01-02"
+  ]);
+  function movieChristmasShowsOn(date) {
+    if (date < "2026-11-27" || date > "2027-01-05") return [];
+    return Object.entries(MOVIE_CHRISTMAS_SHOWS).filter(([id]) =>
+      id !== "leslie-b-harmonies" || MOVIE_CHRISTMAS_GOSPEL_DATES.has(date));
+  }
+  function movieChristmasVisitDate() {
+    const started = new Date(parkDay?.started_at || parkDay?.startedAt || "");
+    return Number.isFinite(started.getTime()) ? phantasialandLocalDate(started) : WINTERTRAUM_DATE;
+  }
+  function movieChristmasShowSessionId(showId) {
+    return "wintershow-movie-christmas-" + showId;
+  }
   const MOVIE_CHRISTMAS_HERO = "https://www.movieparkgermany.de/content/dam/mpg/images/christmas-images/start/HERO%20MPG%20%284%29.jpg";
   const MOVIE_CHRISTMAS_FALLBACK = "https://www.movieparkgermany.de/content/movie/de/plane-deinen-besuch/veranstaltungen/_jcr_content/responsiveGrid/cc32_distributivecar/1_card/image.coreimg.jpeg/1774256585449/mphc-banner--3-.jpeg";
   // Exact official seasonal non-availability list; weather may affect additional rides.
@@ -1878,6 +1905,7 @@
     renderRides();
     renderStats();
     renderWinterShowStatus();
+    renderMovieChristmasShows();
     renderLog();
     renderParkArchive();
     renderProfile();
@@ -2672,7 +2700,10 @@
       add(WINTERTRAUM_RIDE_ART[id]);
       if (id.startsWith("wintershow-")) add("./assets/wintertraum-night-planner-2026.webp");
     }
-    if (parkSlug === "movie-park-germany" && season === "hollywood-christmas") add(MOVIE_CHRISTMAS_RIDE_ART[id]);
+    if (parkSlug === "movie-park-germany" && season === "hollywood-christmas") {
+      add(MOVIE_CHRISTMAS_RIDE_ART[id]);
+      if (id.startsWith("wintershow-movie-christmas-")) add(MOVIE_CHRISTMAS_HERO);
+    }
     if (parkSlug === "europa-park" && season === "hallowinter" && id === "voltron-nevera")
       add(EUROPA_HALLOWINTER_ART);
     add(world?.artUrl);
@@ -3195,7 +3226,9 @@
     const isWinter = activeParkSlug === "phantasialand" && WINTERTRAUM_ACTIVE;
     $("#ridesToday").textContent = ridden.length + "×";
     const showStat = $("#winterShowStat");
-    if (showStat) showStat.hidden = !isWinter;
+    const movieShows = activeParkSlug === "movie-park-germany" &&
+      (movieChristmasShowsOn(movieChristmasVisitDate()).length > 0 || winterShowCount(sessions) > 0);
+    if (showStat) showStat.hidden = !(isWinter || movieShows);
     if ($("#ridesTodayLabel")) $("#ridesTodayLabel").textContent = isWinter ? "Rides" : "genäht";
     if ($("#showsToday")) $("#showsToday").textContent = winterShowCount(sessions) + "×";
     if (venueIsFair()) {
@@ -3231,21 +3264,65 @@
     });
   }
 
-  async function recordWinterShow(showId) {
-    if (activeParkSlug !== "phantasialand" || !WINTERTRAUM_ACTIVE ||
-        !Object.hasOwn(WINTERTRAUM_SHOWS, showId) || savingWinterShow) return;
+  function renderMovieChristmasShows() {
+    const section = $("#movieChristmasLogging");
+    const list = $("#movieChristmasShowList");
+    if (!section || !list) return;
+    const date = activeParkSlug === "movie-park-germany" ? movieChristmasVisitDate() : "";
+    const shows = date ? movieChristmasShowsOn(date) : [];
+    section.hidden = shows.length === 0;
+    if (section.hidden) return;
+    if (list.dataset.programDate !== date) {
+      list.dataset.programDate = date;
+      list.innerHTML = shows.map(([id, show]) =>
+        '<li class="mpcShowRow"><div><strong>' + escapeHtml(show.name) +
+        '</strong><small>' + escapeHtml(show.place) + '</small></div>' +
+        '<button class="mpcShowBtn" type="button" data-record-movie-show="' + escapeHtml(id) + '"></button></li>'
+      ).join("");
+    }
+    const counts = new Map();
+    sessions.forEach(item => {
+      if (item.status === "ridden" && isShowSession(item)) {
+        counts.set(item.rideId, (counts.get(item.rideId) || 0) + 1);
+      }
+    });
+    list.querySelectorAll("[data-record-movie-show]").forEach(button => {
+      const id = button.dataset.recordMovieShow;
+      const count = counts.get(movieChristmasShowSessionId(id)) || 0;
+      const label = count ? "✓ " + count + "× · nochmal" : "Eintragen";
+      button.textContent = label;
+      button.setAttribute("aria-label", MOVIE_CHRISTMAS_SHOWS[id].name + ": " + label);
+      button.classList.toggle("isRecorded", count > 0);
+      button.disabled = savingWinterShow;
+    });
+  }
+
+  async function recordWinterShow(showId, showPark = "phantasialand") {
+    if (activeParkSlug !== showPark || savingWinterShow || changingParkDay) return;
+    let name, sessionRideId;
+    if (showPark === "movie-park-germany") {
+      const show = movieChristmasShowsOn(movieChristmasVisitDate()).find(([id]) => id === showId)?.[1];
+      if (!show) return;
+      name = show.name;
+      sessionRideId = movieChristmasShowSessionId(showId);
+    } else if (showPark === "phantasialand" && WINTERTRAUM_ACTIVE && Object.hasOwn(WINTERTRAUM_SHOWS, showId)) {
+      name = WINTERTRAUM_SHOWS[showId];
+      sessionRideId = "wintershow-" + showId;
+    } else return;
     if (!parkDay) {
       toast("🧵 Bitte zuerst deinen Parktag starten, dann die Show eintragen.");
       $("#parkDayBtn")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (parkDay.park_slug !== showPark || (parkDay.user_id && parkDay.user_id !== currentUserId())) return;
+    const showUserId = currentUserId();
     savingWinterShow = true;
     const now = Date.now();
     const session = {
       id: createId(),
-      rideId: "wintershow-" + showId,
-      rideName: WINTERTRAUM_SHOWS[showId],
-      parkSlug: activeParkSlug,
+      rideId: sessionRideId,
+      rideName: name,
+      parkSlug: showPark,
       type: "regular",  // compatible with queue_sessions database constraint
       posted: null,
       priceEuro: null,
@@ -3260,8 +3337,10 @@
     persistLocalState();
     renderAll();
     try {
-      if (supa && currentUserId()) {
-        await saveFinishedToCloud(session, currentUserId());
+      if (supa && showUserId) {
+        await saveFinishedToCloud(session, showUserId);
+        if (activeParkSlug !== showPark || currentUserId() !== showUserId ||
+            !sessions.some(row => row.id === session.id)) return;
         session.synced = true;
         persistLocalState();
         toast("✨ " + session.rideName + " · Show im Parktag gespeichert!");
@@ -3272,6 +3351,7 @@
     } finally {
       savingWinterShow = false;
       renderWinterShowStatus();
+      renderMovieChristmasShows();
     }
   }
 
@@ -5239,6 +5319,10 @@
       }
     });
 
+    $("#movieChristmasLogging")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-record-movie-show]");
+      if (button) void recordWinterShow(button.dataset.recordMovieShow, "movie-park-germany");
+    });
     $("#wintertraumSection")?.addEventListener("click", event => {
       const button = event.target.closest("[data-record-winter-show]");
       if (button) {

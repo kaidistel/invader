@@ -551,3 +551,24 @@ body[data-park="movie-park-germany"][data-season="hollywood-christmas"] :is(butt
   animation:none!important;transition:none!important;
  }
 }
+
+/* Show logging stays inside the compact, optional programme drawer. */
+.mpcShowLogging[hidden]{display:none!important}
+.mpcShowLogging{margin:0 0 16px;padding:12px;border:1px solid #f5ca9579;border-radius:12px;background:#102537}
+.mpcShowLogging h2{margin:0;color:#ffe0ae;font:800 17px/1.3 var(--mpc-ui)}
+.mpcShowLogging p{margin:4px 0 10px;color:#d0e7e8;font-size:12px}
+.mpcShowList{list-style:none;padding:0;margin:0}
+.mpcShowRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #ffd99c39}
+.mpcShowRow strong,.mpcShowRow small{display:block;overflow-wrap:anywhere}
+.mpcShowRow strong{color:#fff3de;font-size:14px}
+.mpcShowRow small{margin-top:2px;color:#c9e2e4;font-size:11px}
+.mpcShowBtn{color:#172938;background:#ffe0ae;border:1px solid #ffe0ae;border-radius:9px;padding:6px 9px;min-height:44px;font:800 12px/1.25 var(--mpc-ui);cursor:pointer}
+.mpcShowBtn.isRecorded{background:#1b3245;color:#ffe0ae}
+.mpcShowBtn:focus-visible{outline:2px solid white;outline-offset:2px}
+.mpcShowBtn:disabled{opacity:.7;cursor:default}
+body[data-park="movie-park-germany"][data-season="hollywood-christmas"] #homeView>.hero .stats:has(#winterShowStat:not([hidden])){
+ grid-template-columns:repeat(4,minmax(0,1fr));
+}
+@media(max-width:480px){
+ body[data-park="movie-park-germany"][data-season="hollywood-christmas"] #homeView>.hero .stats:has(#winterShowStat:not([hidden])) .stat{padding:9px 3px;text-align:center}
+}

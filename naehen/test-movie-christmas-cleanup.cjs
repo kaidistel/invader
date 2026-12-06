@@ -113,9 +113,66 @@ assert.ok(snowCss.includes('body[data-park="movie-park-germany"][data-season="ho
  snowCss.includes("prefers-reduced-motion:reduce") &&
  snowCss.includes('body[data-park="phantasialand"][data-season="wintertraum"]'),
  "Snow CSS must style both winter parks without leaking to other parks");
-assert.ok(sw.includes("naehen-v195") &&
+assert.ok(sw.includes("naehen-v196") &&
  html.includes('wintertraum-snow.js?v=191') &&
  html.includes('wintertraum-snow.css?v=191') &&
- html.includes('movie-christmas.css?v=191'),
+ html.includes('movie-christmas.css?v=196'),
  "New snow design must be delivered through versioned PWA assets");
 console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, PWA v191");
+
+// Both parks use the existing show-session storage without polluting rides.
+const isolate=(from,to)=>{
+ const a=app.indexOf(from), b=app.indexOf(to,a+1);
+ assert.ok(a>=0 && b>a,from);
+ return app.slice(a,b);
+};
+const showCtx={
+ WINTERTRAUM_DATE:"2026-12-06",WINTERTRAUM_ACTIVE:true,
+ WINTERTRAUM_SHOWS:{"tiempo-de-fuego":"Tiempo de Fuego"},
+ activeParkSlug:"movie-park-germany",parkDay:null,sessions:[],savingWinterShow:false,
+ changingParkDay:false,createId:(()=>{let id=0;return ()=>"id-"+ ++id;})(),
+ $:()=>null,toast:()=>{},persistLocalState:()=>{},renderAll:()=>{},
+ renderWinterShowStatus:()=>{},renderMovieChristmasShows:()=>{},
+ currentUserId:()=>null,supa:null,console
+};
+vm.createContext(showCtx);
+vm.runInContext(
+ isolate("  function phantasialandLocalDate(", "  const WINTERTRAUM_DATE") +
+ isolate("  const MOVIE_CHRISTMAS_SHOWS", "  const MOVIE_CHRISTMAS_HERO") +
+ isolate("  function isShowSession(", "  function wintertraumRideImage(") +
+ isolate("  async function recordWinterShow(", "  function admissionNoteHtml("),
+ showCtx);
+(async()=>{
+ assert.match(html,/id="movieChristmasLogging"/);
+ assert.ok(sw.includes("'./movie-christmas.css?v=196'"));
+ assert.equal(showCtx.movieChristmasShowsOn("2026-12-06").length,8);
+ assert.equal(showCtx.movieChristmasShowsOn("2026-12-19").length,9);
+ assert.equal(showCtx.movieChristmasShowsOn("2027-01-06").length,0);
+ await showCtx.recordWinterShow("christmas-tree-celebration","movie-park-germany");
+ assert.equal(showCtx.sessions.length,0,"Do not log without an active visit");
+ showCtx.parkDay={id:"visit",park_slug:"movie-park-germany",started_at:"2026-12-06T07:00:00Z"};
+ await showCtx.recordWinterShow("leslie-b-harmonies","movie-park-germany");
+ await showCtx.recordWinterShow("tiempo-de-fuego");
+ assert.equal(showCtx.sessions.length,0,"Do not allow off-day gospel or shows from another park");
+ await showCtx.recordWinterShow("christmas-tree-celebration","movie-park-germany");
+ await showCtx.recordWinterShow("christmas-tree-celebration","movie-park-germany");
+ assert.equal(showCtx.sessions.length,2);
+ assert.notEqual(showCtx.sessions[0].id,showCtx.sessions[1].id);
+ const row=showCtx.sessions[0];
+ assert.equal(row.rideId,"wintershow-movie-christmas-christmas-tree-celebration");
+ assert.equal(row.parkDayId,"visit");
+ assert.equal(row.type,"regular");
+ assert.equal(row.duration,null);
+ assert.equal(row.posted,null);
+ assert.equal(row.status,"ridden");
+ assert.equal(showCtx.winterShowCount(showCtx.sessions),2);
+ assert.ok(showCtx.sessions.every(showCtx.isShowSession));
+ showCtx.parkDay.started_at="2026-12-18T23:30:00Z"; // Already 19 December in Germany
+ await showCtx.recordWinterShow("leslie-b-harmonies","movie-park-germany");
+ assert.equal(showCtx.sessions[0].rideName,"Leslie B. Harmonies");
+ showCtx.activeParkSlug="phantasialand";
+ showCtx.parkDay={id:"phl-visit",park_slug:"phantasialand"};
+ await showCtx.recordWinterShow("tiempo-de-fuego");
+ assert.equal(showCtx.sessions[0].rideId,"wintershow-tiempo-de-fuego");
+ console.log("PASS Movie Park Christmas shows: official line-up, Berlin-date special, safe logging, repeat and unchanged Wintertraum IDs");
+})().catch(err=>{console.error(err);process.exitCode=1;});
