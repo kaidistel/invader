@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="NÄHEN">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=200">
+  <link rel="stylesheet" href="./styles.css?v=201">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
@@ -167,6 +167,28 @@
           <div class="stat" data-wt-symbol="◇"><strong id="srToday">0×</strong><span id="srTodayLabel">Single Rider</span></div>
         </div>
       </div>
+
+      <section id="movieSpielo" class="spieloPanel" aria-labelledby="spieloTitle" hidden>
+        <div class="spieloIntro"><div class="eyebrow">MOVIE PARK</div><h2 id="spieloTitle">🎟️ Spielo</h2></div>
+        <div class="spieloGrid">
+          <form id="spieloTicketsForm">
+            <label for="spieloTickets">Ticketstand <small>pro Account</small></label>
+            <div class="spieloControls">
+              <input id="spieloTickets" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required disabled>
+              <button id="spieloTicketsSave" class="btn secondary compact" type="submit" disabled>Speichern</button>
+            </div>
+            <small id="spieloTicketsStatus" role="status"></small>
+          </form>
+          <div>
+            <div class="spieloLabel">Spielo-Zeit <small>pro Parktag</small></div>
+            <div class="spieloControls">
+              <strong class="spieloClock" id="spieloClock">–</strong>
+              <button id="spieloTimer" class="btn secondary compact" type="button" disabled>Starten</button>
+            </div>
+            <small id="spieloTimerStatus" role="status">Starte einen Parktag, um Zeit zu zählen.</small>
+          </div>
+        </div>
+      </section>
 
       <!-- Seasonal film set: slim, opt-in Hollywood Christmas program drawer.
            The four verified show links remain available without crowding the rides. -->
@@ -608,7 +630,7 @@
   <script defer src="./night-planner-core.js?v=161"></script>
   <script defer src="./night-planner.js?v=161"></script>
   <script defer src="./attraction-facts.js?v=192"></script>
-  <script defer src="./app.js?v=200"></script>
+  <script defer src="./app.js?v=201"></script>
   <script defer src="./wintertraum-snow.js?v=191"></script>
 </body>
 </html>

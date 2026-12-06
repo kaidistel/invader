@@ -1270,6 +1270,7 @@
 
     persistLocalState();
     switchView("homeView");
+    if (parkSlug === SPIELO_PARK) void loadSpieloBalance();
     renderAll();
 
     // Public live waits are independent from account sync.
@@ -1476,7 +1477,7 @@
     // doesn't reopen. On a slow/offline connection, use only this user's cache.
     let timeout;
     try {
-      const rowQuery = supa.from("park_days").select("id,user_id,park_slug,started_at,ended_at")
+      const rowQuery = supa.from("park_days").select("id,user_id,park_slug,started_at,ended_at,spielo_seconds,spielo_started_at")
         .eq("user_id", accountId).is("ended_at", null).in("park_slug", Object.keys(PARKS))
         .order("started_at", { ascending:false }).order("id", { ascending:false }).limit(1);
       const result = await Promise.race([
@@ -1971,7 +1972,157 @@
     }
   }
 
+  const SPIELO_PARK = "movie-park-germany";
+  let spieloBalance = null;
+  let spieloBalanceBusy = false;
+  let spieloTimerBusy = false;
+  let spieloBalanceRequest = 0;
+
+  function spieloSeconds(day, now = Date.now()) {
+    const started = Date.parse(day?.spielo_started_at);
+    const end = Date.parse(day?.ended_at);
+    const running = Number.isFinite(started) ? Math.max(0, Math.floor(((Number.isFinite(end) ? end : now) - started) / 1000)) : 0;
+    return (Number(day?.spielo_seconds) || 0) + running;
+  }
+
+  function spieloTimeLabel(seconds) {
+    const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
+    if (seconds >= 3600) parts.unshift(Math.floor(seconds / 3600));
+    return parts.map(part => String(part).padStart(2, "0")).join(":");
+  }
+
+  function spieloRecap(day) {
+    const seconds = spieloSeconds(day);
+    return day?.park_slug === SPIELO_PARK && seconds > 0
+      ? '<div class="recapBox"><b>🎟️ Spielo-Zeit</b><p>' + spieloTimeLabel(seconds) + '</p></div>' : "";
+  }
+
+  function spieloActiveDay() {
+    return parkDay?.park_slug === SPIELO_PARK &&
+      (localMode ? !parkDay.user_id : parkDay.user_id === currentUserId()) ? parkDay : null;
+  }
+
+  function renderSpieloTimer() {
+    if (activeParkSlug !== SPIELO_PARK) return;
+    const day = spieloActiveDay();
+    $("#spieloClock").textContent = day ? spieloTimeLabel(spieloSeconds(day)) : "–";
+    $("#spieloTimer").disabled = !day || spieloTimerBusy || changingParkDay;
+    $("#spieloTimer").textContent = day?.spielo_started_at ? "Stoppen" : "Starten";
+    $("#spieloTimerStatus").textContent = !day ? "Starte einen Parktag, um Zeit zu zählen."
+      : day.spielo_started_at ? "Läuft, auch wenn du die App schließt." : "Die Zeit mehrerer Runden wird addiert.";
+  }
+
+  function renderSpielo() {
+    const panel = $("#movieSpielo");
+    if (!panel) return;
+    panel.hidden = activeParkSlug !== SPIELO_PARK;
+    if (panel.hidden) return;
+    $("#spieloTickets").disabled = spieloBalanceBusy || spieloBalance === null;
+    $("#spieloTicketsSave").disabled = $("#spieloTickets").disabled;
+    renderSpieloTimer();
+  }
+
+  async function loadSpieloBalance() {
+    const request = ++spieloBalanceRequest;
+    const id = currentUserId();
+    const staysHere = () => request === spieloBalanceRequest && id === currentUserId() && activeParkSlug === SPIELO_PARK;
+    spieloBalance = null;
+    spieloBalanceBusy = true;
+    $("#spieloTickets").value = "";
+    $("#spieloTicketsStatus").textContent = "Ticketstand wird geladen …";
+    renderSpielo();
+    try {
+      if (id && !localMode) {
+        const { data, error } = await supa.from("movie_park_spielo_tickets")
+          .select("ticket_count").eq("user_id", id).maybeSingle();
+        if (error) throw error;
+        if (!staysHere()) return;
+        spieloBalance = data?.ticket_count ?? 0;
+      } else {
+        spieloBalance = store.get("naehen:spieloTickets:guest", 0);
+      }
+      $("#spieloTickets").value = spieloBalance;
+      $("#spieloTicketsStatus").textContent = id && !localMode ? "" : "Gastmodus: nur auf diesem Gerät.";
+    } catch (error) {
+      if (staysHere()) $("#spieloTicketsStatus").textContent = "Ticketstand konnte nicht geladen werden. Öffne den Park erneut.";
+    } finally {
+      if (staysHere()) { spieloBalanceBusy = false; renderSpielo(); }
+    }
+  }
+
+  async function saveSpieloBalance(event) {
+    event.preventDefault();
+    if (activeParkSlug !== SPIELO_PARK || spieloBalanceBusy || spieloBalance === null) return;
+    const input = $("#spieloTickets");
+    const count = input.valueAsNumber;
+    if (!Number.isInteger(count) || count < 0 || count > 2147483647) return;
+    const id = currentUserId(), request = spieloBalanceRequest;
+    const staysHere = () => request === spieloBalanceRequest && id === currentUserId() && activeParkSlug === SPIELO_PARK;
+    spieloBalanceBusy = true;
+    renderSpielo();
+    try {
+      if (id && !localMode) {
+        const { error } = await supa.from("movie_park_spielo_tickets")
+          .upsert({ user_id:id, ticket_count:count }, { onConflict:"user_id" });
+        if (error) throw error;
+      } else {
+        store.set("naehen:spieloTickets:guest", count);
+      }
+      if (!staysHere()) return;
+      spieloBalance = count;
+      $("#spieloTicketsStatus").textContent = "Ticketstand gespeichert.";
+    } catch (error) {
+      if (staysHere()) $("#spieloTicketsStatus").textContent = "Nicht gespeichert. Bitte erneut versuchen.";
+    } finally {
+      if (staysHere()) { spieloBalanceBusy = false; renderSpielo(); }
+    }
+  }
+
+  async function toggleSpieloTimer() {
+    const day = spieloActiveDay();
+    if (activeParkSlug !== SPIELO_PARK || !day || changingParkDay || spieloTimerBusy) return;
+    const id = currentUserId();
+    const now = Math.max(Date.now(), Date.parse(day.started_at) || 0);
+    const wasRunning = day.spielo_started_at || null;
+    const patch = wasRunning
+      ? { spielo_started_at:null, spielo_seconds:spieloSeconds(day, now) }
+      : { spielo_started_at:new Date(now).toISOString() };
+    spieloTimerBusy = true;
+    ++parkDayRevision;
+    renderSpieloTimer();
+    try {
+      let next = { ...day, ...patch };
+      if (id && !localMode) {
+        let query = supa.from("park_days").update(patch).eq("id", day.id).eq("user_id", id)
+          .eq("park_slug", SPIELO_PARK).is("ended_at", null).eq("spielo_seconds", day.spielo_seconds ?? 0);
+        query = wasRunning ? query.eq("spielo_started_at", wasRunning) : query.is("spielo_started_at", null);
+        const { data, error } = await query.select("*").maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          if (currentUserId() === id && activeParkSlug === SPIELO_PARK) {
+            await loadAccountState(SPIELO_PARK);
+            renderAll();
+            toast("Parktag oder Timer wurde auf einem anderen Gerät verändert.");
+          }
+          return;
+        }
+        next = data;
+      }
+      if (currentUserId() !== id) return;
+      if (activeParkSlug === SPIELO_PARK && parkDay?.id === day.id) {
+        parkDay = next;
+        persistLocalState();
+      }
+    } catch (error) {
+      if (currentUserId() === id && activeParkSlug === SPIELO_PARK) toast("Spielo-Zeit nicht gespeichert. Bitte erneut versuchen.");
+    } finally {
+      spieloTimerBusy = false;
+      renderSpielo();
+    }
+  }
+
   function renderAll() {
+    renderSpielo();
     renderParkDay();
     renderRides();
     renderStats();
@@ -3089,6 +3240,7 @@
         recapStat(formatDurationHuman(fact.outsideQueueMs), "Zeit außerhalb Queue") +
       "</div>" +
       (fact.shows ? "<div class=\"recapBox\"><b>✨ Ride-/Show-Count</b><p>" + fact.rides + " Rides + " + fact.shows + " Shows = <strong>" + fact.experiences + " Erlebnisse</strong></p></div>" : "") +
+      spieloRecap(day) +
       "<div class=\"nerdSection\"><div class=\"nerdTitle\">NERD-MODUS</div><div class=\"nerdGrid\">" +
         recapStat(minutesRounded(fact.avgQueueMs) + "m", "Ø Queue") +
         recapStat(minutesRounded(fact.medianQueueMs) + "m", "Median-Queue") +
@@ -3252,6 +3404,7 @@
 
   async function endParkDay() {
     if (!parkDay || changingParkDay) return;
+    if (spieloTimerBusy && activeParkSlug === SPIELO_PARK) { toast("Spielo-Zeit wird gespeichert. Bitte kurz warten."); return; }
     if (savingFairRide) { toast("Fahrt wird gespeichert. Bitte danach den Kirmestag beenden."); return; }
     if (savingWinterShow) { toast("Show wird noch gespeichert. Bitte danach den Parktag beenden."); return; }
     if (finishingQueue || savingDirectRepeat || savingRideEdit) {
@@ -3268,15 +3421,20 @@
     ++parkDayRevision;
     try {
       const endedAt = new Date().toISOString();
-      const completedDay = Object.assign({}, parkDay, { ended_at: endedAt });
+      let completedDay = Object.assign({}, parkDay, { ended_at: endedAt });
+      if (completedDay.park_slug === SPIELO_PARK) {
+        completedDay.spielo_seconds = spieloSeconds(completedDay);
+        completedDay.spielo_started_at = null;
+      }
 
       if (supa && currentUserId()) {
-        const result = await supa.from("park_days").update({ ended_at: endedAt }).eq("id", parkDay.id).eq("user_id", currentUserId());
+        const result = await supa.from("park_days").update({ ended_at: endedAt }).eq("id", parkDay.id).eq("user_id", currentUserId()).is("ended_at", null).select("*").single();
         if (result.error) {
           toast(visitDayWord(completedDay.park_slug || activeParkSlug) + " konnte nicht beendet werden");
           console.warn(result.error);
           return;
         }
+        completedDay = result.data;
       }
 
       const archiveEntry = {
@@ -5321,7 +5479,7 @@
           recapStat(fact.shows + "×", "Shows") +
           recapStat(fact.experiences + "×", "Erlebnisse gesamt") +
           recapStat(fact.uniqueShows, "unterschiedliche Shows") + "</div></div>" : "") +
-      iceStockRecap(sourceSessions) +
+      iceStockRecap(sourceSessions) + spieloRecap(day) +
       "<div class=\"recapBox nerdRecap\"><b>🤓 Nerd-Modus</b><div class=\"nerdGrid\">" +
         recapStat(minutesRounded(fact.avgQueueMs) + "m", "Ø Queue") +
         recapStat(minutesRounded(fact.medianQueueMs) + "m", "Median") +
@@ -5636,6 +5794,8 @@
       }
     });
 
+    $("#spieloTicketsForm")?.addEventListener("submit", saveSpieloBalance);
+    $("#spieloTimer")?.addEventListener("click", toggleSpieloTimer);
     $("#parkDayBtn").addEventListener("click", () => parkDay ? endParkDay() : startParkDay());
     $("#startQueue").addEventListener("click", startQueue);
     $$("[data-fair-ticket]").forEach(button => {
@@ -5699,6 +5859,7 @@
     });
 
     window.setInterval(updateActiveTimer, 1000);
+    window.setInterval(() => { if ($("#movieSpielo") && !$("#movieSpielo").hidden) renderSpieloTimer(); }, 1000);
   }
 
   bootstrap();

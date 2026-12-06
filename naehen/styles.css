@@ -2564,3 +2564,13 @@ body[data-park="lemgo-klaeschen-2026"] {
 .parkChoice[data-park="lemgo-klaeschen-2026"] {
   border-color: #b9855c;
 }
+
+.spieloPanel { margin: 0 0 16px; padding: 16px; border: 1px solid var(--line, #555); border-radius: 16px; background: var(--card, #181a21); }
+.spieloPanel[hidden] { display: none; }
+.spieloIntro h2 { margin: 4px 0 12px; }
+.spieloGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.spieloGrid label, .spieloLabel { display: block; font-weight: 700; }
+.spieloGrid small { opacity: .8; font-weight: 400; }
+.spieloControls { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; }
+.spieloControls input { flex: 1; min-width: 0; width: 7ch; font: inherit; padding: 8px; border: 1px solid var(--line, #777); border-radius: 8px; color: inherit; background: transparent; }
+.spieloClock { font-variant-numeric: tabular-nums; min-width: 7ch; }

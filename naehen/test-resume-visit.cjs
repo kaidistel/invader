@@ -24,7 +24,7 @@ const key=slug=>"naehen:parkDay:"+slug;
  let calls=[];
  assert.deepEqual(await setup({data:[p]},{},calls).findResumeVisit("me",false),[park,p]);
  assert.deepEqual(calls.slice(0,4),[
-   ["from","park_days"],["select","id,user_id,park_slug,started_at,ended_at"],
+   ["from","park_days"],["select","id,user_id,park_slug,started_at,ended_at,spielo_seconds,spielo_started_at"],
    ["eq","user_id","me"],["is","ended_at",null]
  ]);
  assert.deepEqual(await setup({data:[f]}, {[key(park)]:p}).findResumeVisit("me",false),[fair,f]);
