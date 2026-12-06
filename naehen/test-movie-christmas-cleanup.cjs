@@ -113,10 +113,10 @@ assert.ok(snowCss.includes('body[data-park="movie-park-germany"][data-season="ho
  snowCss.includes("prefers-reduced-motion:reduce") &&
  snowCss.includes('body[data-park="phantasialand"][data-season="wintertraum"]'),
  "Snow CSS must style both winter parks without leaking to other parks");
-assert.ok(sw.includes("naehen-v198") &&
+assert.ok(sw.includes("naehen-v199") &&
  html.includes('wintertraum-snow.js?v=191') &&
  html.includes('wintertraum-snow.css?v=191') &&
- html.includes('movie-christmas.css?v=198'),
+ html.includes('movie-christmas.css?v=199'),
  "New snow design must be delivered through versioned PWA assets");
 console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, PWA v191");
 
@@ -144,7 +144,7 @@ vm.runInContext(
  showCtx);
 (async()=>{
  assert.match(html,/id="movieChristmasLogging"/);
- assert.ok(sw.includes("'./movie-christmas.css?v=198'"));
+ assert.ok(sw.includes("'./movie-christmas.css?v=199'"));
  assert.equal(showCtx.movieChristmasShowsOn("2026-12-06").length,8);
  assert.equal(showCtx.movieChristmasShowsOn("2026-12-19").length,9);
  assert.equal(showCtx.movieChristmasShowsOn("2027-01-06").length,0);
@@ -180,7 +180,7 @@ vm.runInContext(
 const iceContext={
  WINTERTRAUM_DATE:"2026-12-06",activeParkSlug:"movie-park-germany",
  parkDay:null,sessions:[],savingWinterShow:false,changingParkDay:false,
- createId:()=>"ice-1",$:()=>null,toast:()=>{},persistLocalState:()=>{},renderAll:()=>{},
+ createId:(()=>{let id=0;return ()=>"ice-"+ ++id;})(),$:()=>null,toast:()=>{},persistLocalState:()=>{},renderAll:()=>{},
  renderMovieChristmasShows:()=>{},currentUserId:()=>null,supa:null,escapeHtml:String,console
 };
 vm.createContext(iceContext);
@@ -191,39 +191,45 @@ vm.runInContext(
  isolate("  function hasFinishedSession(", "  async function saveFinishedToCloud(") +
  isolate("  function iceStockAvailable(", "  function renderMovieChristmasShows("),iceContext);
 (async()=>{
- assert.match(html,/id="movieIceStock"/);
- assert.deepEqual([...html.matchAll(/data-ice-stock-winner="([^"]+)"/g)].map(m=>m[1]),["Ben","Kai"]);
+ assert.match(html,/id="movieIceStockRounds"/);
  await iceContext.saveIceStock();
  assert.equal(iceContext.sessions.length,0);
  iceContext.parkDay={id:"winter",park_slug:"movie-park-germany",started_at:"2026-12-06T11:00:00Z"};
  await iceContext.saveIceStock("Ben");
  assert.equal(iceContext.sessions.length,0);
  await iceContext.saveIceStock();
- await iceContext.saveIceStock();
  const old=iceContext.sessions[0];
  assert.equal(old.rideName,"Eisstockschießen");
  assert.equal(old.duration,null);
  assert.equal(iceContext.isNonRideSession(old),true);
- assert.equal(iceContext.winterShowCount([old]),0);
- await iceContext.saveIceStock("Ben");
- await iceContext.saveIceStock("Jemand");
- assert.equal(iceContext.iceStockWinner(iceContext.sessions[0]),"Ben");
- await iceContext.saveIceStock("Kai");
- const edited=iceContext.sessions[0];
- assert.equal(iceContext.sessions.length,1);
+ await iceContext.saveIceStock("Ben",old.id);
+ await iceContext.saveIceStock();
+ const second=iceContext.sessions[0];
+ await iceContext.saveIceStock("Kai",second.id);
+ await iceContext.saveIceStock();
+ const third=iceContext.sessions[0];
+ await iceContext.saveIceStock("Kai","not-a-round");
+ await iceContext.saveIceStock("Jemand",third.id);
+ assert.deepEqual(Array.from(iceContext.currentIceStockRounds(),iceContext.iceStockWinner),["Ben","Kai",""]);
+ await iceContext.saveIceStock("Kai",old.id);
+ const edited=iceContext.currentIceStockRounds()[0];
+ assert.equal(iceContext.sessions.length,3);
  assert.equal(edited.id,old.id);
  assert.equal(edited.startedAt,old.startedAt);
- assert.equal(iceContext.iceStockWinner(edited),"Kai");
- assert.match(iceContext.iceStockRecap([edited]),/Gewinner: Kai/);
+ assert.deepEqual(Array.from(iceContext.currentIceStockRounds(),iceContext.iceStockWinner),["Kai","Kai",""]);
+ assert.match(iceContext.iceStockRecap(iceContext.sessions),/Runde 3: gespielt, ohne Gewinner/);
+ assert.equal(iceContext.winterShowCount(iceContext.sessions),0);
  const payload=iceContext.cloudQueuePayload(edited,"owner");
  assert.equal(payload.ride_name,"Eisstockschießen · Gewinner: Kai");
  assert.equal(payload.wait_seconds,null);
  assert.equal(iceContext.mergeSessionSnapshots([edited],[old])[0].rideName,payload.ride_name);
  assert.equal(iceContext.mergeSessionSnapshots([{...edited,synced:true}],[old])[0].rideName,old.rideName);
  iceContext.parkDay={id:"next",park_slug:"movie-park-germany",started_at:"2026-12-07T11:00:00Z"};
- assert.equal(iceContext.currentIceStock(),undefined);
+ assert.equal(iceContext.currentIceStockRounds().length,0);
+ await iceContext.saveIceStock("Ben",old.id);
+ assert.equal(iceContext.sessions.length,3);
  iceContext.activeParkSlug="phantasialand";
  await iceContext.saveIceStock();
- assert.equal(iceContext.sessions.length,1);
- console.log("PASS Movie Park Eisstockschießen: one per visit, valid winners, edit in place, archive and cloud payload, separate metrics");
+ assert.equal(iceContext.sessions.length,3);
+ console.log("PASS Movie Park Eisstockschießen: multiple rounds per visit, independent winners, archive, separate metrics");
 })().catch(err=>{console.error(err);process.exitCode=1;});

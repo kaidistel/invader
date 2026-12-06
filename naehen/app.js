@@ -3297,9 +3297,14 @@
     return date >= "2026-11-27" && date <= "2027-01-05";
   }
 
-  function currentIceStock() {
-    return parkDay && sessions.find(item => isGameSession(item) && item.status === "ridden" &&
-      String(item.parkDayId) === String(parkDay.id));
+  function iceStockRounds(sourceSessions) {
+    return (sourceSessions || [])
+      .filter(item => isGameSession(item) && item.status === "ridden")
+      .sort((a,b) => Number(a.startedAt) - Number(b.startedAt) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function currentIceStockRounds() {
+    return parkDay ? iceStockRounds(sessions).filter(item => String(item.parkDayId) === String(parkDay.id)) : [];
   }
 
   function renderIceStock() {
@@ -3307,28 +3312,42 @@
     if (!section) return;
     section.hidden = !iceStockAvailable();
     if (section.hidden) return;
-    const game = currentIceStock();
-    const winner = iceStockWinner(game);
+    const rounds = currentIceStockRounds();
     const played = $("#movieIceStockPlayed");
-    played.textContent = game ? "✓ Gespielt" : "Spiel abhaken";
-    played.disabled = !!game || savingWinterShow;
-    const result = $("#movieIceStockResult");
-    result.hidden = !game;
-    $("#movieIceStockWinner").textContent = winner ? "Gewinner: " + winner : "Wer hat gewonnen?";
-    result.querySelectorAll("[data-ice-stock-winner]").forEach(button => {
-      button.disabled = savingWinterShow;
-      button.setAttribute("aria-pressed", String(winner === button.dataset.iceStockWinner));
-    });
+    played.textContent = rounds.length ? "+ Weitere Runde" : "Spiel abhaken";
+    played.disabled = savingWinterShow;
+    const list = $("#movieIceStockRounds");
+    list.hidden = rounds.length === 0;
+    const markup = rounds.map((game, index) => {
+      const winner = iceStockWinner(game);
+      const round = "Runde " + (index + 1);
+      const buttons = ["Ben","Kai"].map(person =>
+        '<button type="button" class="mpcShowBtn" data-ice-stock-winner="' + person +
+        '" aria-label="' + round + ': ' + person + ' hat gewonnen" aria-pressed="' +
+        (winner === person) + '">' + person + '</button>').join("");
+      return '<li class="mpcIceStockResult" data-ice-stock-round="' + escapeHtml(String(game.id)) +
+        '"><span><strong>' + round + '</strong> · ' + (winner ? "Gewinner: " + escapeHtml(winner) :
+          "Wer hat gewonnen?") + '</span>' + buttons + '</li>';
+    }).join("");
+    if (list.dataset.rows !== markup) {
+      list.dataset.rows = markup;
+      list.innerHTML = markup;
+    }
+    list.querySelectorAll("[data-ice-stock-winner]").forEach(button => { button.disabled = savingWinterShow; });
   }
 
   function iceStockRecap(sourceSessions) {
-    const game = (sourceSessions || []).find(item => isGameSession(item) && item.status === "ridden");
-    const winner = iceStockWinner(game);
-    return game ? '<div class="recapBox"><b>🥌 Eisstockschießen</b><p>' +
-      (winner ? "Gewinner: " + escapeHtml(winner) : "Gespielt · kein Gewinner eingetragen") + "</p></div>" : "";
+    const rounds = iceStockRounds(sourceSessions);
+    if (!rounds.length) return "";
+    const rows = rounds.map((game, index) => {
+      const winner = iceStockWinner(game);
+      return "<li>Runde " + (index + 1) + ": " +
+        (winner ? "Gewinner: " + escapeHtml(winner) : "gespielt, ohne Gewinner") + "</li>";
+    }).join("");
+    return '<div class="recapBox"><b>🥌 Eisstockschießen · ' + rounds.length + "×</b><ol>" + rows + "</ol></div>";
   }
 
-  async function saveIceStock(winner = "") {
+  async function saveIceStock(winner = "", roundId = "") {
     if (!iceStockAvailable() || changingParkDay || savingWinterShow ||
         (winner !== "" && winner !== "Ben" && winner !== "Kai")) return;
     if (!parkDay) {
@@ -3338,9 +3357,10 @@
     }
     const userId = currentUserId();
     if (parkDay.park_slug !== "movie-park-germany" || (parkDay.user_id && parkDay.user_id !== userId)) return;
-    const existing = currentIceStock();
-    if ((!existing && winner) || (existing && (!winner || iceStockWinner(existing) === winner))) return;
-    const now = Date.now();
+    const rounds = currentIceStockRounds();
+    const existing = roundId ? rounds.find(round => String(round.id) === String(roundId)) : null;
+    if (roundId ? (!existing || !winner || iceStockWinner(existing) === winner) : winner !== "") return;
+    const now = Math.max(Date.now(), Number(rounds.at(-1)?.startedAt || 0) + 1);
     // The existing ride_name column round-trips the per-visit result even on
     // older installations, without new schema or exposing it outside the log.
     const session = {
@@ -3362,7 +3382,7 @@
         session.synced = true;
         persistLocalState();
       }
-      toast(winner ? "🥌 Gewinner gespeichert: " + winner : "🥌 Spiel abgehakt.");
+      toast(winner ? "🥌 Gewinner gespeichert: " + winner : "🥌 Runde " + (rounds.length + 1) + " eingetragen.");
     } catch (error) {
       console.warn("Eisstockschießen lokal gespeichert, Cloud-Sync folgt", error);
       toast("🥌 Lokal gespeichert. Cloud-Sync wird später erneut versucht.");
@@ -5438,9 +5458,10 @@
     });
 
     $("#movieIceStockPlayed")?.addEventListener("click", () => void saveIceStock());
-    $("#movieIceStockResult")?.addEventListener("click", event => {
+    $("#movieIceStockRounds")?.addEventListener("click", event => {
       const button = event.target.closest("[data-ice-stock-winner]");
-      if (button) void saveIceStock(button.dataset.iceStockWinner);
+      const roundId = button?.closest("[data-ice-stock-round]")?.dataset.iceStockRound;
+      if (roundId) void saveIceStock(button.dataset.iceStockWinner, roundId);
     });
     $("#movieChristmasLogging")?.addEventListener("click", event => {
       const button = event.target.closest("[data-record-movie-show]");
