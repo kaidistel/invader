@@ -165,6 +165,7 @@
     window.NAEHEN_WALIBI_BELGIUM,
     window.NAEHEN_EUROPA_PARK,
     window.NAEHEN_HANSA_PARK,
+    window.NAEHEN_KARLS_OBERHAUSEN,
     window.NAEHEN_SOEST_ALLERHEILIGENKIRMES_2026,
     window.NAEHEN_BOCHOLT_KIRMES_2026,
     window.NAEHEN_SALZBERGEN_HERBSTKIRMES_2026,
@@ -1247,7 +1248,8 @@
     const archiveDetailEyebrow = $("#archiveDetailEyebrow");
     if (archiveDetailEyebrow) archiveDetailEyebrow.textContent = "Gespeicherter " + dayWord;
     const disclaimer = $("#parkDisclaimer");
-    if (disclaimer) disclaimer.innerHTML = "NÄHEN · Dein unabhängiger " + (venueIsFair(parkSlug) ? "Kirmesbegleiter" : "Parkbegleiter") + ".<br>" + escapeHtml(park.disclaimer);
+    if (disclaimer) disclaimer.innerHTML = "NÄHEN · Dein unabhängiger " + (venueIsFair(parkSlug) ? "Kirmesbegleiter" : "Parkbegleiter") + ".<br>" + escapeHtml(park.disclaimer) +
+      (park.priceSourceUrl ? ' <a href="' + escapeHtml(park.priceSourceUrl) + '" target="_blank" rel="noopener">Offizielle Preisliste</a>' : "");
 
     rideSearch = "";
     onlyFavorites = false;
@@ -2212,6 +2214,21 @@
     return price === null ? "pro Fahrt eingeben" : formatEuro(price);
   }
 
+  function parkTracksRidePrices(parkSlug = activeParkSlug) {
+    return PARKS[parkSlug]?.perRidePricing === true;
+  }
+
+  function parkSingleRidePrice(ride) {
+    const price = ride?.priceEuro;
+    return Number.isFinite(price) && price >= 0 ? formatEuro(price) : "Vor Ort prüfen";
+  }
+
+  function paidRidePriceHtml(session, parkSlug) {
+    if (!parkTracksRidePrices(parkSlug) || session.status !== "ridden" ||
+        !Number.isFinite(session.priceEuro)) return "";
+    return "<small>Gezahlt: " + escapeHtml(formatEuro(session.priceEuro)) + "</small>";
+  }
+
   function fairComboForRide(rideId, parkSlug = activeParkSlug) {
     return (PARKS[parkSlug]?.comboTickets || []).find(combo =>
       Array.isArray(combo.rideIds) && combo.rideIds.includes(rideId)) || null;
@@ -2540,7 +2557,10 @@
       const fair = venueIsFair();
       const combo = fairComboForRide(ride.id);
       const priceBadge = fair ? "<span class=\"ridePricePill\"><span>FAHRPREIS</span><b>" + escapeHtml(ridePriceText(ride)) + "</b></span>" +
-        (combo ? "<span class=\"rideComboPill\">Kombi " + escapeHtml(formatEuro(manualFairPrice("combo:" + combo.id) ?? combo.priceEuro)) + "</span>" : "") : "";
+        (combo ? "<span class=\"rideComboPill\">Kombi " + escapeHtml(formatEuro(manualFairPrice("combo:" + combo.id) ?? combo.priceEuro)) + "</span>" : "") : parkTracksRidePrices()
+          ? '<span class="ridePricePill parkSinglePrice"><span>EINZELPREIS</span><b>' +
+            escapeHtml(parkSingleRidePrice(ride)) + '</b></span>'
+          : "";
       const operatorLine = fair && ride.operator
         ? "Schausteller: " + ride.operator + " · " + ride.zone
         : movieChristmasZone(ride.zone, activeParkSlug);
@@ -3222,7 +3242,7 @@
             "<div><b>" + escapeHtml(session.rideName) + "</b>" +
             "<small>" + escapeHtml(rideTimeLabel(session)) + " · " +
             (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
-            admissionNoteHtml(session) +
+            admissionNoteHtml(session) + paidRidePriceHtml(session, parkSlug) +
             (operator ? "<small class=\"archiveOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
             "</div><div><b>" + escapeHtml(duration) + "</b><small>" + escapeHtml(state) + "</small>" +
             editRideButtonHtml(session, day, true) + "</div></div>";
@@ -3732,7 +3752,7 @@
         "<div class=\"logEntryInfo\"><b>" + escapeHtml(session.rideName) + "</b>" +
         (operator ? "<small class=\"logOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
         (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
-        admissionNoteHtml(session) +
+        admissionNoteHtml(session) + paidRidePriceHtml(session, logSlug) +
         "<small>" + (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
         escapeHtml(rideTimeLabel(session)) +
         "</small></div><div class=\"logEntryActions\"><b>" + escapeHtml(duration) + "</b><small>" +
@@ -4544,7 +4564,16 @@
     const fairTicketField = $("#fairTicketField");
     const fair = venueIsFair();
     const combo = fair ? fairComboForRide(selectedRide.id) : null;
-    if (fairPriceField) fairPriceField.classList.toggle("hidden", !fair);
+    const parkPrice = parkTracksRidePrices();
+    if (fairPriceField) {
+      fairPriceField.classList.toggle("hidden", !fair && !parkPrice);
+      fairPriceField.querySelector("label").textContent = parkPrice
+        ? "TATSÄCHLICH GEZAHLT (€) · OPTIONAL" : "FAHRPREIS (€) · ÄNDERBAR";
+      fairPriceField.querySelector(".fairPriceHint").textContent = parkPrice
+        ? "Einzelpreis laut Karls: " + parkSingleRidePrice(selectedRide) +
+          ". Mit Tageskarte kannst du 0 € eintragen. Leer lassen, wenn du keinen Betrag speichern willst."
+        : "Richtpreis vorausgefüllt, sofern bekannt. Prüfe den tatsächlich gezahlten Betrag; Änderungen sind jederzeit möglich.";
+    }
     if (fairTicketField) fairTicketField.classList.toggle("hidden", !combo);
     if (fairPriceInput) {
       if (fair) {
@@ -4650,17 +4679,17 @@
     const posted = input === "" ? null : Math.max(0, Number(input));
 
     let manualPrice = null;
-    if (venueIsFair()) {
+    if (parkTracksRidePrices()) {
       const priceInput = $("#fairPriceInput");
       const rawPrice = (priceInput?.value || "").trim().replace(",", ".");
-      const parsedPrice = Number(rawPrice);
-      if (!rawPrice || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-        toast("💶 Fahrpreis bitte manuell eintragen.");
-        priceInput?.focus();
-        return;
+      if (rawPrice) {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(rawPrice) || !Number.isFinite(Number(rawPrice)) || Number(rawPrice) > 9999.99) {
+          toast("Bitte einen gültigen Fahrpreis eingeben.");
+          priceInput?.focus();
+          return;
+        }
+        manualPrice = Number(rawPrice);
       }
-      manualPrice = Math.round(parsedPrice * 100) / 100;
-      fairPrices[selectedRide.id] = manualPrice;
     }
 
     const now = Date.now();
@@ -4732,7 +4761,7 @@
     $("#activeRide").textContent = active.rideName;
     $("#activeMeta").textContent = (active.type === "single" ? "Single Rider" : "Regular Queue") +
       (active.posted !== null ? " · ausgeschildert " + active.posted + " min" : "") +
-      (Number.isFinite(Number(active.priceEuro)) ? " · " + formatEuro(active.priceEuro) : "");
+      (Number.isFinite(active.priceEuro) ? " · " + formatEuro(active.priceEuro) : "");
   }
 
   function openActive() {
@@ -4876,6 +4905,10 @@
       const combo=fairComboForRide(ride.id);
       if (combo) add("Kombiticket · "+combo.label,formatEuro(manualFairPrice("combo:"+combo.id) ?? combo.priceEuro),"price");
     }
+    if (parkTracksRidePrices()) {
+      add("Einzelpreis laut Karls", parkSingleRidePrice(ride), "price");
+      add("Zahlung", ride.priceNote);
+    }
     add(fair ? "Schausteller" : "Themenbereich", fair
       ? ride.operatorFull || ride.operator
       : ride.zone);
@@ -4914,7 +4947,7 @@
       links.push("<a href=\"" + escapeHtml(url) + "\" target=\"_blank\" rel=\"noopener noreferrer\">"+escapeHtml(label)+" ↗</a>");
     };
     if (ride.rideIndexUrl) link(ride.rideIndexUrl,"Ride-Index");
-    if (ride.technicalSourceUrl) link(ride.technicalSourceUrl,"Technische Daten · Quelle");
+    if (ride.technicalSourceUrl) link(ride.technicalSourceUrl, parkTracksRidePrices() ? "Offizielle Infos" : "Technische Daten · Quelle");
     if (ride.safetySourceUrl) link(ride.safetySourceUrl,"Offizielle Größen- und Altersregeln");
     const imgSrc=world?.imageSourceUrl || ride.imageSourceUrl;
     if(imgSrc) link(imgSrc,"Bildquelle: "+(world?.imageCredit || ride.imageCredit || "Original"));

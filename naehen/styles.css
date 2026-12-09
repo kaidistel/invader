@@ -2574,3 +2574,17 @@ body[data-park="lemgo-klaeschen-2026"] {
 .spieloControls { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; }
 .spieloControls input { flex: 1; min-width: 0; width: 7ch; font: inherit; padding: 8px; border: 1px solid var(--line, #777); border-radius: 8px; color: inherit; background: transparent; }
 .spieloClock { font-variant-numeric: tabular-nums; min-width: 7ch; }
+
+/* Karls: berry accents without changing other park or fair layouts. */
+body[data-park="karls-oberhausen"] .parkSinglePrice{
+  background:#4d142a;
+  border-color:#ff8dacaa;
+  max-width:none;
+}
+body[data-park="karls-oberhausen"] .parkSinglePrice span{color:#ffbfd1!important}
+body[data-park="karls-oberhausen"] .rideFactCard.price{border-color:#ff8dac88}
+body[data-park="karls-oberhausen"] #fairPriceField{
+  background:#271521;
+  border-color:#ff8dac77;
+}
+body[data-park="karls-oberhausen"] .fairPriceHint{color:#efd4e0}

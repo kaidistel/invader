@@ -31,7 +31,7 @@ function fixture({cloud = false, autoFail = false} = {}) {
     const isGameSession=()=>false, isShowSession=isNonRideSession;
     const hasFinishedSession=s=>["ridden","aborted"].includes(s.status)&&Number.isFinite(s.endedAt)&&s.endedAt>0;
     const escapeHtml=String, operatorForSession=()=>"", fairTicketNote=()=>"", protocolSeasonForDay=()=>"",
-      protocolCardAttrs=()=>"", protocolPhoto=()=>"", protocolSessionRideId=()=>"", admissionNoteHtml=()=>"",
+      protocolCardAttrs=()=>"", protocolPhoto=()=>"", protocolSessionRideId=()=>"", admissionNoteHtml=()=>"", paidRidePriceHtml=()=>"",
       sessionQueueModeLabel=()=>"", rideTimeLabel=()=>"", minutesRounded=ms=>Math.round(ms/60000), formatEuro=String;
     const editRideButtonHtml=()=>"", loggedRideTimeMs=s=>s.endedAt??s.startedAt;
     let id=0; const createId=()=>"repeat-"+(++id);
