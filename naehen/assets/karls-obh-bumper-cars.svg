@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="640" height="360">
+      <defs><linearGradient id="wash" x1="0" x2="1" y2="1"><stop stop-color="#172c34"/><stop offset="1" stop-color="#335571"/></linearGradient>
+      <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
+      <path d="M0 0h320v180H0z" fill="url(#wash)"/><path d="M0 0h320v180H0z" fill="url(#grid)"/>
+      <circle cx="157" cy="89" r="76" fill="none" stroke="#b6faff" stroke-opacity=".14"/>
+      <circle cx="157" cy="89" r="66" fill="none" stroke="#b6faff" stroke-opacity=".15" stroke-dasharray="2 7"/>
+      <g fill="#b6faff" stroke="#b6faff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M53 125q0-18 20-19h16l10-17h39l15 19q15 0 15 13v9H53Zm111-34q0-18 20-18h12l10-18h30l14 18q15 0 15 13v10H164Z"/><path d="M108 87V52m111 2V30m-55 68 13 8m-11 6 13 3" fill="none"/><path d="M66 123h87m22-36h77" stroke="#335571"/></g>
+      <text x="274" y="160" fill="#fff" opacity=".8" font-family="sans-serif" font-size="7" letter-spacing="1.1" text-anchor="end">ILLUSTRATION</text></svg>

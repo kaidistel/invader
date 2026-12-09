@@ -21,9 +21,12 @@
     ["knollis-maisexpress", "Knollis Maisexpress", "Kinderbahn", null, "", "", "Draußen", "Eine Kinderbahn in der Mais-Ecke."],
     ["karussell-fuer-alle", "Karussell für ALLE", "Karussell", null, "", "", "Draußen", "Das Karussell steht laut Dorfplan nahe dem Wasserspielplatz."],
     ["go-karts", "Go-Karts", "Mini-Go-Karts", null, "mini-go-kart", "", "Draußen", "Erlebnistaler: 1 € pro Taler. Tarif am Gerät prüfen."],
-    ["bumper-cars", "Bumper-Cars", "Autoscooter", null, "", "", "Draußen", "Erlebnistaler: 1 € pro Taler. Tarif am Gerät prüfen."],
+    ["bumper-cars", "Bumper-Cars", "Autoscooter", null, "", "https://blog.karls.de/wp-content/uploads/2026/07/eroeffnung-oh-18-1024x768.jpg", "Drinnen", "Erlebnistaler: 1 € pro Taler. Tarif am Gerät prüfen."],
     ["mini-bagger", "Mini-Bagger", "Mitmach-Attraktion", null, "", "", "Draußen", "Erlebnistaler: 1 € pro Taler. Tarif am Gerät prüfen."]
   ];
+  // Local illustrations also cover cases where a remote photo cannot load.
+  const fallbackArt = id => "./assets/karls-obh-" + id + ".svg";
+  const openingBlog = "https://blog.karls.de/karls-erlebnis-dorf-oberhausen-ist-eroeffnet/";
   const park = {
     slug:"karls-oberhausen",
     kind:"park",
@@ -37,20 +40,23 @@
     cardImage:hero,
     cardImageFallback:"./assets/park-picker-bg.webp",
     cardCopy:"Eintritt frei. Erdbeer-Raupenbahn, Erdbeer-Döner und mehr mit Einzelfahrpreisen.",
-    disclaimer:"Eintritt frei · bargeldlos · Tageskarte in der Karls-App ab 11 €, vor Ort 18 €. Keine Live-Wartezeiten. Preise laut Karls; Änderungen vor Ort möglich. Fotos: © Karls."
+    disclaimer:"Eintritt frei · bargeldlos · Tageskarte in der Karls-App ab 11 €, vor Ort 18 €. Keine Live-Wartezeiten. Preise laut Karls; Änderungen vor Ort möglich. Fotos: © Karls. Illustrationen: NÄHEN."
   };
   const tokenRides = new Set(["go-karts","bumper-cars","mini-bagger"]);
   const rides = data.map(([id,name,type,priceEuro,,,zone]) => ({
     id:"karls-obh-"+id, name, type, priceEuro, zone,
+    imageFallbackUrls:[fallbackArt(id)],
     priceNote:tokenRides.has(id) ? "Erlebnistaler · vor Ort prüfen" : ""
   }));
   const worlds = Object.fromEntries(data.map(([id,name,type,price,path,image,zone,line]) => [
     "karls-obh-"+id, {
       label:"KARLS · "+type.toUpperCase(),
-      line,
+      line:line + (image ? "" : " · Illustration"),
       officialUrl:path ? "https://karls.de/erlebnisse/"+path+"/" :
         id === "angsthasen-dachboden" ? priceSourceUrl : tokenRides.has(id) ? tokenUrl : mapUrl,
-      artUrl:image,
+      artUrl:image || fallbackArt(id),
+      imageSourceUrl:image ? (id === "bumper-cars" ? openingBlog : "https://karls.de/erlebnisse/"+path+"/") : "",
+      imageCredit:image ? "Karls" : "",
       tone:"berry"
     }
   ]));

@@ -2941,7 +2941,7 @@
     const add = url => {
       if (typeof url !== "string") return;
       // Only use documented HTTPS images or known local project assets.
-      if (!/^(?:\.\/assets\/[a-z0-9_./-]+\.(?:png|jpe?g|webp|avif)|https:\/\/[^\s"'<>]+)$/i.test(url)) return;
+      if (!/^(?:\.\/assets\/[a-z0-9_./-]+\.(?:png|jpe?g|webp|avif)|\.\/assets\/karls-obh-[a-z0-9-]+\.svg|https:\/\/[^\s"'<>]+)$/i.test(url)) return;
       if (!candidateUrls.includes(url)) candidateUrls.push(url);
     };
     const world = id ? worldForRide(id, parkSlug) : null;

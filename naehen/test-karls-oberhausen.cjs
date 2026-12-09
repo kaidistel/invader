@@ -8,11 +8,19 @@ const { chromium } = require("playwright");
 (async () => {
   const sandbox = { window: {} };
   vm.runInNewContext(await fs.readFile(path.join(__dirname, "karls-oberhausen-config.js"), "utf8"), sandbox);
-  const { park, rides } = sandbox.window.NAEHEN_KARLS_OBERHAUSEN;
+  const { park, rides, worlds } = sandbox.window.NAEHEN_KARLS_OBERHAUSEN;
   assert.equal(park.kind, "park");
   assert.equal(park.liveDataUrl, null);
   assert.equal(new Set(rides.map(r => r.id)).size, rides.length);
   assert.deepEqual(Array.from(rides.filter(r => r.priceEuro !== null), r => r.priceEuro), [4,5,4,4,3.5,3,3,3]);
+  assert.equal(new Set(rides.map(r => worlds[r.id].artUrl)).size, rides.length);
+  for (const ride of rides) {
+    const fallback = ride.imageFallbackUrls[0];
+    assert.match(fallback, new RegExp("^\\./assets/" + ride.id + "\\.svg$"));
+    assert.match(await fs.readFile(path.join(__dirname, fallback), "utf8"), /<svg[\s\S]*ILLUSTRATION/);
+    if (worlds[ride.id].artUrl.startsWith("https:")) assert.ok(worlds[ride.id].imageSourceUrl);
+    else assert.match(worlds[ride.id].line, /Illustration/);
+  }
   const mime = {js:"text/javascript",html:"text/html",css:"text/css",json:"application/json",webmanifest:"application/manifest+json",svg:"image/svg+xml"};
   const server = http.createServer(async (req, res) => {
     const filename = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
@@ -47,6 +55,26 @@ const { chromium } = require("playwright");
       assert.match(await page.locator('article[data-world="karls-obh-bumper-cars"]').innerText(), /Vor Ort prüfen/);
       assert.equal(await page.locator("#rides article.ride").count(), rides.length);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (width === 390) {
+        for (const ride of rides) {
+          const tile = page.locator('article[data-world="' + ride.id + '"]');
+          const picture = tile.locator("img.rideArt");
+          await picture.scrollIntoViewIfNeeded();
+          await picture.evaluate(async img => {
+            if (!img.complete || !img.naturalWidth) await new Promise((resolve, reject) => {
+              const timer = setTimeout(() => reject(new Error("Card image did not load")), 3500);
+              img.addEventListener("load", () => { clearTimeout(timer); resolve(); }, { once:true });
+            });
+          });
+          assert.match(await picture.getAttribute("src"), new RegExp(ride.id + "\\.svg$"));
+          await tile.locator("[data-detail-btn]").click();
+          await page.waitForFunction(id => {
+            const img = document.querySelector("#worldArtImage");
+            return img?.complete && img.naturalWidth && img.src.endsWith(id + ".svg");
+          }, ride.id);
+          await page.locator('[data-close="rideSheet"]').click();
+        }
+      }
       await card.locator("[data-detail-btn]").click();
       assert.match(await page.locator("#rideExtraFacts").innerText(), /Einzelpreis laut Karls\s*5,00\s*€/i);
       await page.goBack();
@@ -71,6 +99,9 @@ const { chromium } = require("playwright");
       assert.match(await archive.innerText(), /Gezahlt: 4,50\s*€/);
       assert.match(await archive.innerText(), /Gezahlt: 0,00\s*€/);
       assert.equal((await archive.innerText()).match(/Gezahlt:/g).length, 2);
+      const archiveArt = archive.locator('img.protocolPhoto[data-protocol-ride="' + id + '"]').first();
+      await archiveArt.scrollIntoViewIfNeeded();
+      await page.waitForFunction(el => el.complete && el.naturalWidth && el.src.endsWith(".svg"), await archiveArt.elementHandle());
       assert.deepEqual(errors, []);
       await page.close();
       console.log("PASS Karls Oberhausen: picker, prices, details, timers and archive at " + width + "px");
