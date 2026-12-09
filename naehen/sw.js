@@ -7,7 +7,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   // dozens of fair images and optional files download can strand an old push
   // handler indefinitely, especially on unstable mobile connections.
   await cache.addAll(['./','./index.html','./app.js','./styles.css',
-    './portals.css','./attraction-facts.css','./attraction-facts.js','./protocols.css','./night-planner.css','./wintertraum-atelier.css','./wintertraum-details.css','./wintertraum-recap.css','./hallowinter.css','./movie-christmas.css','./wintertraum-snow.css','./wintertraum-snow.js','./night-planner-core.js','./night-planner.js','./config.js','./icon.svg','./manifest.webmanifest','./movie-christmas.css?v=200','./app.js?v=203','./styles.css?v=202','./portals.css?v=200','./lemgo-klaeschen-2026-config.js?v=200','./karls-oberhausen-config.js?v=203',...KARLS_ART]);
+    './portals.css','./attraction-facts.css','./attraction-facts.js','./protocols.css','./night-planner.css','./wintertraum-atelier.css','./wintertraum-details.css','./wintertraum-recap.css','./hallowinter.css','./movie-christmas.css','./wintertraum-snow.css','./wintertraum-snow.js','./night-planner-core.js','./night-planner.js','./config.js','./icon.svg','./manifest.webmanifest','./movie-christmas.css?v=200','./app.js?v=203','./styles.css?v=203','./portals.css?v=200','./lemgo-klaeschen-2026-config.js?v=200','./karls-oberhausen-config.js?v=203',...KARLS_ART]);
   // Other files are automatically cached by our network-first fetch handler.
   await self.skipWaiting();
 })()));
