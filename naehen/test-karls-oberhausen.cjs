@@ -79,6 +79,32 @@ const { chromium } = require("playwright");
       assert.match(await page.locator("#rideExtraFacts").innerText(), /Einzelpreis laut Karls\s*5,00\s*€/i);
       await page.goBack();
       await page.locator("#parkDayBtn").click();
+      if (width === 390) {
+        // Seed the same completed non-ride that the cloud sync supplies.
+        await page.evaluate(() => {
+          const slug = "karls-oberhausen";
+          const day = JSON.parse(localStorage.getItem("naehen:parkDay:" + slug));
+          const now = Date.now();
+          localStorage.setItem("naehen:sessions:" + slug, JSON.stringify([{
+            id:"fixture-food", rideId:"wintershow-karls-obh-erdbeerdoener-essen",
+            rideName:"Erdbeerdöner gegessen", parkSlug:slug, parkDayId:day.id,
+            type:"regular", posted:null, priceEuro:null, duration:null,
+            startedAt:now, endedAt:now, status:"ridden", synced:true
+          }]));
+        });
+        await page.reload();
+        await page.locator("#localModeBtn").click();
+        await page.locator("#karlsFoodStat").waitFor();
+        assert.match(await page.locator("#karlsFoodStat").innerText(), /1× Essen/);
+        assert.equal(await page.locator("#ridesToday").innerText(), "0×");
+        assert.equal(await page.locator("#showsToday").textContent(), "0×");
+        await page.locator('[data-view="logView"]').click();
+        const log = await page.locator("#log").innerText();
+        assert.match(log, /Erdbeerdöner gegessen/);
+        assert.match(log, /Essen/);
+        assert.doesNotMatch(log, /Wintershow|Direkt nochmal/);
+        await page.locator('[data-view="homeView"]').click();
+      }
       const ride = async (value) => {
         await card.locator("[data-queue]").click();
         assert.equal(await page.locator("#fairPriceInput").inputValue(), "");
@@ -96,6 +122,12 @@ const { chromium } = require("playwright");
       await page.locator('[data-view="archiveView"]').click();
       await page.locator("#archiveView [data-archive-day]").first().click();
       const archive = page.locator("#archiveDetailContent");
+      if (width === 390) {
+        const archiveText = await archive.innerText();
+        assert.match(archiveText, /Erdbeerdöner gegessen/);
+        assert.match(archiveText, /1×\s+Essen/);
+        assert.doesNotMatch(archiveText, /Wintershow|Shows gesehen/);
+      }
       assert.match(await archive.innerText(), /Gezahlt: 4,50\s*€/);
       assert.match(await archive.innerText(), /Gezahlt: 0,00\s*€/);
       assert.equal((await archive.innerText()).match(/Gezahlt:/g).length, 2);

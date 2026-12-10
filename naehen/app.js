@@ -124,6 +124,12 @@
   // Keep the existing non-ride prefix so cloud ride counts exclude games too.
   const MOVIE_ICE_STOCK_ID = "wintershow-movie-christmas-eisstockschiessen";
   const MOVIE_ICE_STOCK_NAME = "Eisstockschießen";
+  // Use the existing non-ride namespace so older clients and cloud statistics
+  // cannot count this meal as a ride.
+  const KARLS_ERDBEERDOENER_FOOD_ID = "wintershow-karls-obh-erdbeerdoener-essen";
+  function isFoodSession(session) {
+    return session?.rideId === KARLS_ERDBEERDOENER_FOOD_ID;
+  }
   function isGameSession(session) {
     return session?.rideId === MOVIE_ICE_STOCK_ID;
   }
@@ -131,7 +137,7 @@
     return String(session?.rideId || "").startsWith("wintershow-");
   }
   function isShowSession(session) {
-    return isNonRideSession(session) && !isGameSession(session);
+    return isNonRideSession(session) && !isGameSession(session) && !isFoodSession(session);
   }
   function iceStockWinner(session) {
     if (!isGameSession(session)) return "";
@@ -2731,6 +2737,7 @@
       parkSlug: parkSlug,
       rides: ridden.length,
       shows: shows,
+      food: allSessions.filter(session => session.status === "ridden" && isFoodSession(session)).length,
       experiences: ridden.length + shows,
       uniqueShows: new Set(allSessions.filter(session => session.status === "ridden" && isShowSession(session)).map(session => session.rideId)).size,
       aborted: aborted.length,
@@ -3064,6 +3071,7 @@
         "</span><h3>" + escapeHtml(parkDayDateLabel(day)) + "</h3></div><span class=\"archiveChevron\">›</span></div>" +
         "<div class=\"archiveDayStats\"><span><b>" + fact.rides + "×</b> Fahrten</span>" +
         (fact.shows ? "<span><b>" + fact.shows + "×</b> Shows · " + fact.experiences + " Erlebnisse</span>" : "") +
+        (fact.food ? "<span><b>" + fact.food + "×</b> Essen</span>" : "") +
         (fair
           ? "<span><b>" + fact.uniqueRides + "</b> Geschäfte</span>" +
             "<span><b>" + escapeHtml(formatEuro(fairMoneySummary(entry.sessions).total)) + "</b> Ausgaben</span>"
@@ -3072,7 +3080,7 @@
         "</div>" +
         "<div class=\"archiveDayFoot\">" +
         escapeHtml(fact.topRide ? "Meistgenäht: " + fact.topRide.name +
-          (fact.topRide.count > 1 ? " ×" + fact.topRide.count : "") : "Noch keine Fahrt") +
+          (fact.topRide.count > 1 ? " ×" + fact.topRide.count : "") : fact.food ? "🍓 Essen im Protokoll" : "Noch keine Fahrt") +
         "</div></button>";
     }).join("");
   }
@@ -3130,7 +3138,7 @@
       const day = entry.day;
       const fact = buildDayFacts(day, entry.sessions, day?.park_slug || activeParkSlug);
       const parkName = PARKS[day?.park_slug || activeParkSlug]?.name || "Park";
-      const topRide = fact.topRide ? fact.topRide.name + (fact.topRide.count > 1 ? " ×" + fact.topRide.count : "") : "Noch keine Fahrt";
+      const topRide = fact.topRide ? fact.topRide.name + (fact.topRide.count > 1 ? " ×" + fact.topRide.count : "") : fact.food ? "🍓 Essen im Protokoll" : "Noch keine Fahrt";
       return "<button class=\"archiveDayCard\" type=\"button\" data-archive-day=\"" + escapeHtml(day.id) + "\"" +
         protocolCardAttrs(day?.park_slug || activeParkSlug, protocolSeasonForDay(day, day?.park_slug || activeParkSlug)) + ">" +
         protocolDayPhoto(entry, day?.park_slug || activeParkSlug, protocolSeasonForDay(day, day?.park_slug || activeParkSlug)) +
@@ -3138,6 +3146,7 @@
         "<div class=\"archiveDayStats\">" +
           "<span><b>" + fact.rides + "×</b> Fahrten</span>" +
           (fact.shows ? "<span><b>" + fact.shows + "×</b> Shows</span>" : "") +
+          (fact.food ? "<span><b>" + fact.food + "×</b> Essen</span>" : "") +
           (venueIsFair(day?.park_slug || activeParkSlug)
             ? "<span><b>" + fact.uniqueRides + "</b> Geschäfte</span>" +
               "<span><b>" + escapeHtml(formatEuro(fairMoneySummary(entry.sessions).total)) + "</b> Ausgaben</span>"
@@ -3235,13 +3244,13 @@
     const chronological = entry.sessions.slice().sort((a,b) => loggedRideTimeMs(a) - loggedRideTimeMs(b));
     const timeline = chronological.length
       ? chronological.map(session => {
-          const duration = isGameSession(session) ? "✓ Gespielt" : isShowSession(session) ? "✓ Gesehen" : (session.duration === null || session.duration === undefined ? "–" : Number.isFinite(Number(session.duration)) ? minutesRounded(session.duration) + " min" : "–");
-          const state = isGameSession(session) ? "Spiel" : isShowSession(session) ? "Show" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
+          const duration = isFoodSession(session) ? "✓ Gegessen" : isGameSession(session) ? "✓ Gespielt" : isShowSession(session) ? "✓ Gesehen" : (session.duration === null || session.duration === undefined ? "–" : Number.isFinite(Number(session.duration)) ? minutesRounded(session.duration) + " min" : "–");
+          const state = isFoodSession(session) ? "Essen" : isGameSession(session) ? "Spiel" : isShowSession(session) ? "Show" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
           const operator = operatorForSession(session, parkSlug);
           return "<div class=\"archiveRideRow protocolTimelineRow\">" + protocolPhoto(protocolSessionRideId(session, parkSlug), parkSlug, protocolSeasonForDay(day, parkSlug)) +
             "<div><b>" + escapeHtml(session.rideName) + "</b>" +
             "<small>" + escapeHtml(rideTimeLabel(session)) + " · " +
-            (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
+            (isFoodSession(session) ? "🍓 Essen" : isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : escapeHtml(sessionQueueModeLabel(session))) + "</small>" +
             admissionNoteHtml(session) + paidRidePriceHtml(session, parkSlug) +
             (operator ? "<small class=\"archiveOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
             "</div><div><b>" + escapeHtml(duration) + "</b><small>" + escapeHtml(state) + "</small>" +
@@ -3255,7 +3264,8 @@
         '<small>' + fact.rides + ' Rides + ' + fact.shows + ' Shows</small></div>' : "") +
       "<div class=\"archiveHeroFacts\">" +
         recapStat(fact.rides + "×", "genäht") +
-        recapStat(fact.shows ? fact.shows + "×" : fact.uniqueRides, fact.shows ? "Shows gesehen" : "verschiedene Rides") +
+        (fact.food ? recapStat(fact.food + "×", "Essen") :
+          recapStat(fact.shows ? fact.shows + "×" : fact.uniqueRides, fact.shows ? "Shows gesehen" : "verschiedene Rides")) +
         recapStat(formatDurationHuman(fact.queueMs), "echte Queue") +
         recapStat(formatDurationHuman(fact.outsideQueueMs), "Zeit außerhalb Queue") +
       "</div>" +
@@ -3486,6 +3496,13 @@
     const movieShows = activeParkSlug === "movie-park-germany" &&
       (movieChristmasShowsOn(movieChristmasVisitDate()).length > 0 || winterShowCount(sessions) > 0);
     if (showStat) showStat.hidden = !(isWinter || movieShows);
+    const foodStat = $("#karlsFoodStat");
+    if (foodStat) {
+      const count = activeParkSlug === "karls-oberhausen"
+        ? sessions.filter(session => session.status === "ridden" && isFoodSession(session)).length : 0;
+      foodStat.hidden = count === 0;
+      foodStat.textContent = count ? "🍓 " + count + "× Essen im Protokoll" : "";
+    }
     if ($("#ridesTodayLabel")) $("#ridesTodayLabel").textContent = isWinter ? "Rides" : "genäht";
     if ($("#showsToday")) $("#showsToday").textContent = winterShowCount(sessions) + "×";
     if (venueIsFair()) {
@@ -3737,11 +3754,11 @@
     }
     const repeatId = String(directRepeatSource()?.id ?? "");
     container.innerHTML = sessions.slice().sort((a,b) => loggedRideTimeMs(b) - loggedRideTimeMs(a)).map(session => {
-      const duration = isGameSession(session) ? "Gespielt" : isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
+      const duration = isFoodSession(session) ? "Gegessen" : isGameSession(session) ? "Gespielt" : isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
         ? (session.status === "ridden" && session.priceEuro !== null && session.priceEuro !== undefined
           ? formatEuro(session.priceEuro) : "–")
         : (session.duration === null || session.duration === undefined ? "läuft" : minutesRounded(session.duration) + " min");
-      const state = isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
+      const state = isFoodSession(session) ? "🍓 Essen" : isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
       const operator = operatorForSession(session, session.parkSlug || activeParkSlug);
       const ticketNote = fairTicketNote(session);
       const deletable = !!parkDay && ["ridden","aborted"].includes(session.status) && (!active || String(active.id) !== String(session.id));
@@ -3753,7 +3770,7 @@
         (operator ? "<small class=\"logOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
         (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
         admissionNoteHtml(session) + paidRidePriceHtml(session, logSlug) +
-        "<small>" + (isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
+        "<small>" + (isFoodSession(session) ? "Essen" : isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
         escapeHtml(rideTimeLabel(session)) +
         "</small></div><div class=\"logEntryActions\"><b>" + escapeHtml(duration) + "</b><small>" +
         escapeHtml(state) + "</small>" + editRideButtonHtml(session, parkDay) + (deletable ? "<button type=\"button\" class=\"logDeleteBtn\" data-delete-log-id=\"" + escapeHtml(String(session.id)) + "\" aria-label=\"Eintrag " + escapeHtml(session.rideName) + " löschen\">🗑 Löschen</button>" : "") +
@@ -5512,6 +5529,7 @@
           recapStat(fact.shows + "×", "Shows") +
           recapStat(fact.experiences + "×", "Erlebnisse gesamt") +
           recapStat(fact.uniqueShows, "unterschiedliche Shows") + "</div></div>" : "") +
+      (fact.food ? '<div class="recapBox"><b>🍓 Essen</b><p>' + fact.food + '× im Protokoll</p></div>' : "") +
       iceStockRecap(sourceSessions) + spieloRecap(day) +
       "<div class=\"recapBox nerdRecap\"><b>🤓 Nerd-Modus</b><div class=\"nerdGrid\">" +
         recapStat(minutesRounded(fact.avgQueueMs) + "m", "Ø Queue") +

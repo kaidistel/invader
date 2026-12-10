@@ -28,7 +28,7 @@ function fixture({cloud = false, autoFail = false} = {}) {
       sessions=[source], totalRideCount=1, userId=${cloud ? '"user"' : "null"}, localMode=${!cloud}, supa=${cloud};
     const $=selector=>selector==="#log"?log:null, currentUserId=()=>userId;
     const venueIsFair=slug=>(slug??activeParkSlug)==="fair", isNonRideSession=s=>s.rideId.startsWith("wintershow-");
-    const isGameSession=()=>false, isShowSession=isNonRideSession;
+    const isFoodSession=()=>false, isGameSession=()=>false, isShowSession=isNonRideSession;
     const hasFinishedSession=s=>["ridden","aborted"].includes(s.status)&&Number.isFinite(s.endedAt)&&s.endedAt>0;
     const escapeHtml=String, operatorForSession=()=>"", fairTicketNote=()=>"", protocolSeasonForDay=()=>"",
       protocolCardAttrs=()=>"", protocolPhoto=()=>"", protocolSessionRideId=()=>"", admissionNoteHtml=()=>"", paidRidePriceHtml=()=>"",
