@@ -34,6 +34,9 @@ jobs:
           node --check naehen/sw.js
           node --check naehen/push-alerts.cjs
 
+      - name: Test late choice of first-row queue
+        run: node naehen/test-front-row.cjs
+
       - name: Test restoring an open visit on startup
         run: node naehen/test-resume-visit.cjs
 

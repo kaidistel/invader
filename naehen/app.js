@@ -890,6 +890,7 @@
   }
 
   function closeSheet(id, options = {}) {
+    if (id === "activeSheet") resetFinishChoice();
     const el = $("#" + id);
     if (el) el.classList.remove("show");
     if (!document.querySelector(".sheet.show")) document.body.classList.remove("modalOpen");
@@ -1719,6 +1720,7 @@
       rideName: canonicalRideName(row.ride_id, parkSlug, row.ride_name),
       parkSlug: parkSlug,
       type: row.queue_type,
+      queueVariant: row.ticket_metadata?.queueVariant === "front_row" ? "front_row" : null,
       posted: row.posted_wait,
       startedAt: new Date(row.started_at).getTime(),
       endedAt: row.ended_at ? new Date(row.ended_at).getTime() : null,
@@ -1758,9 +1760,9 @@
       if (!cloud || finishedSessionNeedsRepair(local, cloud)) {
         combined.set(key, local);
       } else {
-        // A cloud without ticket_metadata must not erase locally remembered combo purchases.
+        // An older client or schema may omit locally remembered ticket and queue details.
         const merged = Object.assign({}, cloud);
-        for (const field of ["ticketComboId", "ticketComboRole", "ticketPurchaseId", "admissionType", "admissionLabel", "reservationNote"]) {
+        for (const field of ["ticketComboId", "ticketComboRole", "ticketPurchaseId", "admissionType", "admissionLabel", "reservationNote", "queueVariant"]) {
           if (!merged[field] && local[field]) merged[field] = local[field];
         }
         combined.set(key, merged);
@@ -1784,7 +1786,8 @@
       wait_seconds: Number.isFinite(Number(session.duration)) && session.duration !== null
         ? Math.max(0, Math.round(session.duration / 1000)) : null,
       status: session.status,
-      ...(session.ticketComboId || session.admissionType ? { ticket_metadata: {
+      ...(session.ticketComboId || session.admissionType || session.queueVariant === "front_row" ? { ticket_metadata: {
+        ...(session.queueVariant === "front_row" ? { queueVariant: "front_row" } : {}),
         ...(session.ticketComboId ? {
           comboId: session.ticketComboId,
           role: session.ticketComboRole,
@@ -1806,7 +1809,7 @@
     let result = await supa.from("queue_sessions")
       .upsert(payload, { onConflict: "id" })
       .select("id,status");
-    if (result.error && payload.ticket_metadata &&
+    if (result.error && payload.ticket_metadata && session.queueVariant !== "front_row" &&
       /ticket_metadata|schema cache|unknown column/i.test(result.error.message || "")) {
       // Existing Supabase installations keep working until the optional SQL migration runs.
       delete payload.ticket_metadata;
@@ -2717,6 +2720,7 @@
     const shortest = withDuration.slice().sort((a, b) => Number(a.duration) - Number(b.duration))[0] || null;
     const singleCount = ridden.filter((session) => session.type === "single").length;
     const postedComparable = ridden.filter((session) =>
+      session.queueVariant !== "front_row" &&
       session.posted !== null &&
       session.posted !== undefined &&
       Number.isFinite(Number(session.posted)) &&
@@ -3739,10 +3743,15 @@
     return '<small class="logAdmissionBadge">🎟 ' + escapeHtml(title + note) + '</small>';
   }
 
+  function supportsFrontRowChoice(session) {
+    return session?.parkSlug === "phantasialand" && ["taron", "raik", "fly"].includes(String(session.rideId));
+  }
+
   function sessionQueueModeLabel(session) {
+    if (session?.queueVariant === "front_row") return "1. Reihe";
     return session?.admissionType === "virtual_line"
       ? "🎟 Virtual Line"
-      : session?.type === "single" ? "👤 Single Rider" : "Regular";
+      : session?.type === "single" ? "👤 Single Rider" : "Normal";
   }
 
   function renderLog() {
@@ -4565,7 +4574,7 @@
     const sheetHelp = $("#queueSheetHelp");
     if (sheetHelp) sheetHelp.textContent = isFair
       ? "Fahrt direkt als genäht speichern. Ohne Timer oder Wartezeit-Erfassung."
-      : "Beim Anstellen starten. Die Zeit bleibt korrekt, auch wenn das Handy gesperrt wird.";
+      : "Beim Anstellen starten und nach der Fahrt auf „Genäht“ tippen. Der Timer läuft auch bei gesperrtem Handy weiter.";
     const submit = $("#startQueue");
     if (submit) submit.textContent = isFair ? "🧵 FAHRT JETZT EINTRAGEN" : "🧵 ANSTELLEN & TIMER STARTEN";
     $("#queueTypeSelector")?.classList.toggle("hidden", isFair);
@@ -4781,18 +4790,45 @@
       (Number.isFinite(active.priceEuro) ? " · " + formatEuro(active.priceEuro) : "");
   }
 
+  let pendingFinishChoice = null;
+
+  function resetFinishChoice() {
+    pendingFinishChoice = null;
+    $("#finishQueueChoice")?.classList.add("hidden");
+    $("#finishQueueActions")?.classList.remove("hidden");
+  }
+
+  function requestRideFinish() {
+    if (!active || finishingQueue || pendingFinishChoice) return;
+    if (!supportsFrontRowChoice(active)) return finishSession("ridden");
+    pendingFinishChoice = { id: active.id, endedAt: Date.now() };
+    $("#finishAsNormal").textContent = active.type === "single" ? "Single Rider" : "Normal";
+    $("#finishQueueActions").classList.add("hidden");
+    $("#finishQueueChoice").classList.remove("hidden");
+    $("#finishAsNormal").focus();
+  }
+
+  function confirmRideFinish(frontRow) {
+    const choice = pendingFinishChoice;
+    if (!choice || !active || active.id !== choice.id || !supportsFrontRowChoice(active) || finishingQueue) return;
+    return finishSession("ridden", { endedAt: choice.endedAt, frontRow });
+  }
+
   function openActive() {
     if (!active) return;
+    resetFinishChoice();
     updateActiveTimer();
     openSheet("activeSheet");
   }
 
-  async function finishSession(status) {
+  async function finishSession(status, { endedAt = Date.now(), frontRow = false } = {}) {
     if (!active || finishingQueue || !["ridden", "aborted"].includes(status)) return;
     finishingQueue = true;
     const running = active;
-    const ended = Date.now();
+    const ended = Math.max(running.startedAt, endedAt);
     const finished = Object.assign({}, running, {
+      ...(frontRow && status === "ridden" && supportsFrontRowChoice(running)
+        ? { type: "regular", queueVariant: "front_row" } : {}),
       endedAt: ended,
       duration: ended - running.startedAt,
       status,
@@ -5423,7 +5459,7 @@
       const title = escapeHtml(session.rideName || "Erlebnis");
       const time = escapeHtml(rideTimeLabel(session));
       const description = show ? "Wintershow" :
-        (session.type === "single" ? "Single Rider" : "Attraktion");
+        (supportsFrontRowChoice(session) ? sessionQueueModeLabel(session) : session.type === "single" ? "Single Rider" : "Attraktion");
       const queue = show ? "✓ Gesehen" :
         (Number.isFinite(Number(session.duration)) && session.duration !== null && session.duration !== undefined
           ? minutesRounded(session.duration) + " min Queue" : "Fahrt eingetragen");
@@ -5852,7 +5888,13 @@
     $$("[data-fair-ticket]").forEach(button => {
       button.addEventListener("click", () => updateFairTicketSelection(button.dataset.fairTicket));
     });
-    $("#boardBtn").addEventListener("click", () => finishSession("ridden"));
+    $("#boardBtn").addEventListener("click", requestRideFinish);
+    $("#finishAsNormal").addEventListener("click", () => confirmRideFinish(false));
+    $("#finishAsFrontRow").addEventListener("click", () => confirmRideFinish(true));
+    $("#cancelFinishChoice").addEventListener("click", () => {
+      resetFinishChoice();
+      $("#boardBtn").focus();
+    });
     $("#abortBtn").addEventListener("click", () => finishSession("aborted"));
     $("#queueBar").addEventListener("click", openActive);
     $("#rideQueueBtn").addEventListener("click", () => {

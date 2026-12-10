@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="NÄHEN">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=204">
+  <link rel="stylesheet" href="./styles.css?v=205">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
@@ -555,8 +555,17 @@
       <h2 id="activeRide">Taron</h2>
       <div class="timerBig" id="activeTime">00:00:00</div>
       <div class="message" id="activeMeta"></div>
-      <button class="btn primary full" id="boardBtn">🎢 BOARDING · GENÄHT</button>
-      <button class="btn secondary full spaceTop" id="abortBtn">💀 QUEUE VERLASSEN · VERNÄHT</button>
+      <div id="finishQueueActions">
+        <p>Nach der Fahrt auf „Genäht“ tippen.</p>
+        <button class="btn primary full" id="boardBtn">🧵 GENÄHT</button>
+        <button class="btn secondary full spaceTop" id="abortBtn">💀 QUEUE VERLASSEN · VERNÄHT</button>
+      </div>
+      <div class="hidden" id="finishQueueChoice" role="group" aria-labelledby="finishQueueQuestion">
+        <p id="finishQueueQuestion">Für die erste Reihe angestellt?</p>
+        <button class="btn secondary full" id="finishAsNormal">Normal</button>
+        <button class="btn primary full spaceTop" id="finishAsFrontRow">1. Reihe</button>
+        <button class="btn secondary full spaceTop" id="cancelFinishChoice">Zurück zum Timer</button>
+      </div>
     </div>
   </section>
 
@@ -632,7 +641,7 @@
   <script defer src="./night-planner-core.js?v=161"></script>
   <script defer src="./night-planner.js?v=161"></script>
   <script defer src="./attraction-facts.js?v=192"></script>
-  <script defer src="./app.js?v=204"></script>
+  <script defer src="./app.js?v=205"></script>
   <script defer src="./wintertraum-snow.js?v=191"></script>
 </body>
 </html>
