@@ -53,3 +53,60 @@ if(process.argv.includes('--flights-live')){
  const r=await search({...p,start,end,mode:'flights',airports:['DUS','AMS','FMO','CGN','DTM','HAJ','BRE','HAM','FRA']});
  assert.equal(r.hotelCalls,0);assert.ok(r.results.length,'No qualifying flight-only results');console.log('FLIGHT_ONLY_BENCHMARK '+JSON.stringify({firstMs:r.firstMs,totalMs:r.totalMs,results:r.results.length,hotelCalls:r.hotelCalls,batchesChecked:r.batchesChecked,errors:r.errors,cheapest:r.results[0].price,origin:r.results[0].origin,destination:r.results[0].destination}));
 }
+
+const flexible={...fp,destination:'CAI',airports:['DUS','CGN','DTM','HAJ'],openJaw:true,start:'2027-01-08',end:'2027-01-13',min:2,max:2,budget:200};
+const leg=(origin,destination,dep,arr,price,id)=>({origin,destination,city:destination==='CAI'?'Cairo':'Sphinx',depart_date:dep.slice(0,10),return_date:null,outbound_departure_local:dep,outbound_arrival_local:arr,price,currency:'EUR',price_scope:'per_adult',relaxed:[],book_url:'https://whentofly.io/book/'+id});
+const inbound=[
+ leg('CAI','CGN','2027-01-10T18:00+02:00','2027-01-10T21:30+01:00',42,'back-cgn'),
+ leg('SPX','DUS','2027-01-11T18:00+02:00','2027-01-11T21:30+01:00',41,'back-dus'),
+ leg('CAI','DUS','2027-01-10T18:00+02:00','2027-01-10T21:30+01:00',29,'regular-only'),
+ leg('CAI','BER','2027-01-10T18:00+02:00','2027-01-10T21:30+01:00',10,'unselected'),
+ leg('CAI','HAJ','2027-01-09T18:00+02:00','2027-01-09T21:30+01:00',10,'wrong-stay'),
+ leg('SPX','HAJ','2027-01-11T18:00+02:00','2027-01-11T21:30+01:00',95,'over-budget'),
+ leg('SPX','DTM','2027-01-11T18:00+02:00','2027-01-11T21:30+01:00',20,'wrong-airport')
+];
+const outbound=[
+ leg('DUS','CAI','2027-01-08T08:00+01:00','2027-01-08T13:00+02:00',40,'out-dus'),
+ leg('DTM','SPX','2027-01-08T22:00+01:00','2027-01-09T03:00+02:00',32,'out-dtm'),
+ {...leg('HAJ','CAI','2027-01-08T08:00+01:00','2027-01-08T13:00+02:00',5,'relaxed'),outside_requested_window:true}
+];
+const ordinary={...raw,origin:'DUS',destination:'CAI',city:'Cairo',depart_date:'2027-01-08',return_date:'2027-01-10',nights_at_destination:2,outbound_departure_local:'2027-01-08T09:00+01:00',outbound_arrival_local:'2027-01-08T14:00+02:00',return_departure_local:'2027-01-10T11:00+02:00',return_arrival_local:'2027-01-10T15:00+01:00'};
+const seenArgs=[];
+const fareStub=async(url,opt)=>{
+ assert.equal(url,'https://whentofly.io/mcp');
+ const m=JSON.parse(opt.body);if(m.method==='notifications/initialized')return new Response(null,{status:202});
+ if(m.method==='initialize')return Response.json({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2025-03-26'}});
+ const a=m.params.arguments;seenArgs.push(a);
+ const results=!a.one_way?[ordinary]:a.from.includes('airport:CAI')?inbound:outbound;
+ return Response.json({jsonrpc:'2.0',id:m.id,result:{structuredContent:{results:[...results,...results]}}});
+};
+for(const destination of ['CAI','ANY']){
+ seenArgs.length=0;
+ const r=await search({...flexible,destination},{fetcher:fareStub});
+ assert.equal(r.results.length,3);assert.equal(r.batchesChecked,r.batchesTotal);assert.equal(seenArgs.length,3,'batches by direction, not by airport pair');
+ const mixed=r.results.filter(x=>x.openJaw);
+ assert.deepEqual(mixed.map(x=>[x.origin,x.destination,x.returnAirport,x.price]),[['DTM','SPX','DUS',146],['DUS','CAI','CGN',164]]);
+ for(const f of mixed){assert.equal(validateUI(f,{...flexible,destination}),true);assert.equal(validateUI({...f,returnAirport:'BER'},flexible),false)}
+ assert.equal(mixed[0].nights,2);assert.equal(mixed[0].checkIn,'2027-01-09');assert.equal(mixed[0].returnFlightUrl,'https://whentofly.io/book/back-dus');
+}
+for(const input of [{...flexible,openJaw:false},{...flexible,airports:['DUS']}]){
+ seenArgs.length=0;assert.equal((await search(input,{fetcher:fareStub})).results.length,1);assert.equal(seenArgs.length,1);
+}
+assert.equal(profile({...p,openJaw:true}).openJaw,false,'unchanged hotel mode');
+console.log('Open jaw: CAI/SPX, both directions, independent airports, two links, dates, party budget, dedupe, and opt-out passed');
+const fallbackArgs=[];
+const fallback=await search(flexible,{fetcher:async(url,opt)=>{
+ const m=JSON.parse(opt.body);
+ if(m.method!=='tools/call')return fareStub(url,opt);
+ const args=m.params.arguments;fallbackArgs.push(args);
+ if(!args.one_way||args.from.startsWith('airport:DUS'))return fareStub(url,opt);
+ const results=args.earliest===args.latest?[inbound[1]]:[];
+ return Response.json({jsonrpc:'2.0',id:m.id,result:{structuredContent:{results}}});
+}});
+assert.equal(fallback.results.filter(x=>x.openJaw).length,1);
+assert.deepEqual(fallbackArgs.map(x=>x.one_way??false),[false,true,true,true]);
+assert.equal(fallbackArgs.at(-1).earliest,'2027-01-11');
+assert.equal(fallbackArgs.at(-1).latest,'2027-01-11');
+assert.equal(fallbackArgs.at(-1).arrive_by_latest,false);
+assert.equal(fallback.batchesChecked,fallback.batchesTotal);
+console.log('Open jaw: bounded exact-night fallback passed');

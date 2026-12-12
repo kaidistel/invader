@@ -12,7 +12,8 @@ const endpoint={flight:'https://whentofly.io/mcp',hotel:'https://onebookingonlin
 export function profile(input){
  if(!input||typeof input!=='object'||!Array.isArray(input.airports))throw Error('Invalid profile');
  const mode=input.mode??'individual';if(!['individual','flights'].includes(mode))throw Error('Invalid search mode');
- const p={mode,start:input.start,end:input.end,destination:input.destination||'ANY',airports:[...new Set(input.airports)],min:Number(input.min),max:Number(input.max),budget:Number(input.budget),adults:Number(input.adults)};
+ if(input.openJaw!==undefined&&typeof input.openJaw!=='boolean')throw Error('Invalid airport flexibility');
+ const p={mode,openJaw:mode==='flights'&&input.openJaw===true,start:input.start,end:input.end,destination:input.destination||'ANY',airports:[...new Set(input.airports)],min:Number(input.min),max:Number(input.max),budget:Number(input.budget),adults:Number(input.adults)};
  if(!iso.test(p.start)||!iso.test(p.end)||!Number.isFinite(Date.parse(p.start))||!Number.isFinite(Date.parse(p.end))||Date.parse(p.end)-Date.parse(p.start)>31*day||Date.parse(p.end)<=Date.parse(p.start)||p.airports.length<1||p.airports.length>12||p.airports.some(x=>!(/^[A-Z]{3}$/).test(x))||!Number.isInteger(p.min)||!Number.isInteger(p.max)||p.min<1||p.max<p.min||p.max>30||!positive(p.budget)||p.budget>100000||!(p.destination==='ANY'||Object.hasOwn(countries,p.destination))||!(p.mode==='flights'?[1,2].includes(p.adults):p.adults===1))throw Error('Invalid profile or unsupported occupancy');
  return p;
 }
@@ -61,15 +62,88 @@ function flightArgs(p,g){
  const airports=Q.airportsForDestination(p.destination);
  const to=p.destination==='ANY'?'anywhere':(airports.length?airports:[p.destination]).map(x=>'airport:'+x).join(',');
  return {from:g.map(x=>'airport:'+x).join(','),to,earliest:p.start,latest:p.end,min_days:p.min,max_days:p.max,trip_length:'nights',arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false}}
+const batches=(items,size)=>Array.from({length:Math.ceil(items.length/size)},(_,i)=>items.slice(i*size,(i+1)*size));
+const selectors=xs=>xs.map(x=>'airport:'+x).join(',');
+const shift=(date,n)=>new Date(Date.parse(date)+n*day).toISOString().slice(0,10);
+const fareLink=s=>{try{return new URL(s).origin==='https://whentofly.io'&&https(s)}catch{return false}};
+function oneWayArgs(p,from,to,earliest,latest){
+ return {from:selectors(from),to:to?selectors(to):'anywhere',earliest,latest,one_way:true,arrive_by_latest:true,fallback:false,currency:'EUR',adults:p.adults,top_n:12,sellers:false};
+}
+function oneWayRows(data,args){
+ const origins=args.from.split(',').map(x=>x.slice(8)),destinations=args.to.split(',').map(x=>x.slice(8));
+ return (Array.isArray(data?.results)?data.results:[]).filter(f=>{
+  const dep=daypart(f.outbound_departure_local),arr=daypart(f.outbound_arrival_local);
+  return f.return_date===null&&origins.includes(f.origin)&&(args.to==='anywhere'||destinations.includes(f.destination))&&dep&&arr&&dep===f.depart_date&&dep>=args.earliest&&dep<=args.latest&&(!args.arrive_by_latest||arr<=args.latest)&&Date.parse(f.outbound_departure_local)<Date.parse(f.outbound_arrival_local)&&f.outside_requested_window!==true&&Array.isArray(f.relaxed)&&!f.relaxed.length&&f.currency==='EUR'&&f.price_scope==='per_adult'&&positive(f.price)&&fareLink(f.book_url);
+ });
+}
+function openJawPairs(p,outbounds,returns){
+ const homebound=new Map();
+ for(const r of returns){if(!homebound.has(r.origin))homebound.set(r.origin,[]);homebound.get(r.origin).push(r)}
+ const pairs=[];
+ for(const a of outbounds)for(const b of homebound.get(a.destination)||[]){
+  // Same airport at the destination: don't imply a ground transfer there.
+  if(a.origin===b.destination||!p.airports.includes(a.origin)||!p.airports.includes(b.destination)||!Q.matchesDestination(p.destination,a.destination)||!countries[a.destination]||!a.city)continue;
+  const checkIn=daypart(a.outbound_arrival_local),checkOut=b.depart_date,home=daypart(b.outbound_arrival_local),nights=(Date.parse(checkOut)-Date.parse(checkIn))/day;
+  const pricePerAdult=Math.round((a.price+b.price)*100)/100,price=Math.round((a.price+b.price)*p.adults*100)/100;
+  if(nights<p.min||nights>p.max||home>p.end||price>p.budget||Date.parse(a.outbound_arrival_local)>=Date.parse(b.outbound_departure_local))continue;
+  pairs.push({origin:a.origin,destination:a.destination,returnAirport:b.destination,city:a.city,country:countries[a.destination],depart:a.depart_date,home,checkIn,checkOut,nights,adults:p.adults,pricePerAdult,flightPrice:price,price,flightUrl:a.book_url,returnFlightUrl:b.book_url,airline:a.airline_name||a.airline||'',returnAirline:b.airline_name||b.airline||'',flightFreshness:'cached_indicator',outboundDeparture:a.outbound_departure_local,outboundArrival:a.outbound_arrival_local,returnDeparture:b.outbound_departure_local,returnArrival:b.outbound_arrival_local,openJaw:true});
+ }
+ return pairs.sort((a,b)=>a.price-b.price);
+}
 async function flightOnly(p,{fetcher,onResult,onProgress,signal}){
  const started=performance.now(),deadline=AbortSignal.timeout(30000),abort=signal?AbortSignal.any([signal,deadline]):deadline;
- const flight=await rpcClient(endpoint.flight,fetcher,abort),groups=[];for(let i=0;i<p.airports.length;i+=4)groups.push(p.airports.slice(i,i+4));
- const results=[],errors=[],seen=new Set();let firstMs=null,limited=false,checked=0;
- await Promise.allSettled(groups.map(async g=>{try{
-  const data=await flight('search_flights',flightArgs(p,g));
-  for(const f of normalizeFlights(data,p)){if(abort.aborted)break;const key=[f.origin,f.destination,f.outboundDeparture,f.returnDeparture,f.flightUrl].join('|');if(seen.has(key))continue;seen.add(key);const r={...f,kind:'flight_only',priceStatus:'indicative_flight',flightSource:'WhenToFly',price:f.flightPrice};if(firstMs===null)firstMs=Math.round(performance.now()-started);results.push(r);onResult(r)}
- }catch(e){if(/429|RATE_LIMITED/i.test(String(e.message)))limited=true;errors.push(String(e.message).slice(0,250))}finally{checked++;onProgress({phase:'flight',flightCandidates:results.length,batchesChecked:checked,batchesTotal:groups.length,hotelSearches:0})}}));
- return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:results.length,hotelSearches:0,hotelCalls:0,firstMs,totalMs:Math.round(performance.now()-started),errors,limited,partial:true,batchesChecked:checked,batchesTotal:groups.length};
+ const flight=await rpcClient(endpoint.flight,fetcher,abort),groups=batches(p.airports,4),homeGroups=batches(p.airports,8);
+ const results=[],errors=[],seen=new Set();let firstMs=null,limited=false,checked=0,total=groups.length;
+ const flexible=p.openJaw&&p.airports.length>1&&shift(p.start,p.min)<=p.end;
+ const airportList=Q.airportsForDestination(p.destination);
+ const targets=p.destination==='ANY'?null:(airportList.length?airportList:[p.destination]);
+ const progress=()=>onProgress({phase:'flight',flightCandidates:results.length,batchesChecked:checked,batchesTotal:total,hotelSearches:0});
+ function emit(f){if(abort.aborted)return;const key=[f.origin,f.destination,f.returnAirport||f.origin,f.outboundDeparture,f.returnDeparture,f.flightUrl,f.returnFlightUrl].join('|');if(seen.has(key))return;seen.add(key);const r={...f,kind:'flight_only',priceStatus:'indicative_flight',flightSource:'WhenToFly',price:f.flightPrice};if(firstMs===null)firstMs=Math.round(performance.now()-started);results.push(r);onResult(r)}
+ async function request(args,receive){
+  try{if(abort.aborted||limited)return [];return receive(await flight('search_flights',args))??[]}
+  catch(e){if(/429|RATE_LIMITED/i.test(String(e.message)))limited=true;errors.push(String(e.message).slice(0,250));return []}
+  finally{checked++;progress()}
+ }
+ // Stream regular returns immediately. Extra fares are batched by direction rather than by airport pair.
+ const regular=Promise.all(groups.map(g=>request(flightArgs(p,g),data=>{for(const f of normalizeFlights(data,p))emit(f)})));
+ async function expanded(){
+  if(!flexible)return;
+  total+=groups.length+(targets?batches(targets,4).length:1)*homeGroups.length;progress();
+  const outbound=Promise.all(groups.map(g=>{
+   const args=oneWayArgs(p,g,targets,p.start,shift(p.end,-p.min));
+   return request(args,data=>oneWayRows(data,args));
+  })).then(rows=>rows.flat().filter(f=>countries[f.destination]&&!p.airports.includes(f.destination)&&f.price*p.adults<p.budget));
+  function getReturns(targetAirports,earliest,latest,departureOnly=false){
+   return Promise.all(batches(targetAirports,4).flatMap(g=>homeGroups.map(home=>{
+    const args=oneWayArgs(p,g,home,earliest,latest);if(departureOnly)args.arrive_by_latest=false;
+    return request(args,data=>oneWayRows(data,args));
+   }))).then(rows=>rows.flat());
+  }
+  let ins;
+  if(targets)ins=getReturns(targets,shift(p.start,p.min),p.end);
+  const outs=await outbound;
+  if(!ins){
+   // Anywhere discovery stays bounded: check the four cheapest distinct arrival airports.
+   const chosen=[...new Set(outs.slice().sort((a,b)=>a.price-b.price).map(f=>f.destination))].slice(0,4);
+   if(!chosen.length||abort.aborted||limited){total-=homeGroups.length;progress();return}
+   ins=getReturns(chosen,shift(p.start,p.min),p.end);
+  }
+  const returns=await ins;
+  let pairs=openJawPairs(p,outs,returns);
+  if(!pairs.length&&targets&&outs.length&&p.min===p.max&&!abort.aborted&&!limited){
+   // Multi-route boards give one cheapest date per route. For fixed stays try the exact
+   // return date of the cheapest outbound if the wide return window missed it.
+   const best=outs.slice().sort((a,b)=>a.price-b.price)[0],date=shift(daypart(best.outbound_arrival_local),p.min);
+   if(date!==shift(p.start,p.min)||date!==p.end){
+    total+=homeGroups.length;progress();
+    const matching=await getReturns([best.destination],date,date,true);
+    pairs=openJawPairs(p,outs,matching.filter(f=>f.depart_date===date));
+   }
+  }
+  for(const f of pairs.slice(0,24))emit(f);
+ }
+ await Promise.all([regular,expanded()]);
+ return {results:results.sort((a,b)=>a.price-b.price),flightCandidates:results.length,hotelSearches:0,hotelCalls:0,firstMs,totalMs:Math.round(performance.now()-started),errors,limited,partial:true,batchesChecked:checked,batchesTotal:total};
 }
 export async function search(input,{fetcher=fetch,onResult=()=>{},onProgress=()=>{},signal}={}){
  const p=profile(input);if(p.mode==='flights')return flightOnly(p,{fetcher,onResult,onProgress,signal});
