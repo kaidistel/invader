@@ -2588,3 +2588,12 @@ body[data-park="karls-oberhausen"] #fairPriceField{
   border-color:#ff8dac77;
 }
 body[data-park="karls-oberhausen"] .fairPriceHint{color:#efd4e0}
+
+/* Hyde Park Winter Wonderland: compact, scannable public tariffs. */
+.publicFairTariffs { margin-top: 1rem; }
+.publicFairTariffs summary { cursor: pointer; margin-bottom: .65rem; font-weight: 700; }
+body[data-park="london-winter-wonderland-2026"] .ridePricePill b { white-space: normal; }
+.publicFairInfo { padding: .8rem 1rem; margin: .5rem 0; border: 1px solid currentColor; border-radius: .8rem; }
+.publicFairInfo p { margin: .4rem 0; font-size: .9em; }
+.publicFairInfo div { display: flex; flex-wrap: wrap; gap: .45rem .8rem; }
+.publicFairInfo a { color: inherit; font-size: .85em; font-weight: 600; }

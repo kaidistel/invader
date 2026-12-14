@@ -184,6 +184,7 @@
     window.NAEHEN_HOCHHEIMER_MARKT_2026,
     window.NAEHEN_CRANGER_WEIHNACHTSZAUBER_2026,
     window.NAEHEN_LEMGO_KLAESCHEN_2026,
+    window.NAEHEN_LONDON_WINTER_WONDERLAND_2026,
     window.NAEHEN_MANNHEIM_FROST_AND_FUN_2026,
     window.NAEHEN_MEPPEN_HERBSTKIRMES_2026,
     window.NAEHEN_KOELN_DEUTZ_HERBST_2026,
@@ -1256,7 +1257,18 @@
     if (archiveDetailEyebrow) archiveDetailEyebrow.textContent = "Gespeicherter " + dayWord;
     const disclaimer = $("#parkDisclaimer");
     if (disclaimer) disclaimer.innerHTML = "NÄHEN · Dein unabhängiger " + (venueIsFair(parkSlug) ? "Kirmesbegleiter" : "Parkbegleiter") + ".<br>" + escapeHtml(park.disclaimer) +
-      (park.priceSourceUrl ? ' <a href="' + escapeHtml(park.priceSourceUrl) + '" target="_blank" rel="noopener">Offizielle Preisliste</a>' : "");
+      (park.priceSourceUrl && !park.publicFairPricing ? ' <a href="' + escapeHtml(park.priceSourceUrl) + '" target="_blank" rel="noopener">Offizielle Preisliste</a>' : "");
+    const publicFairInfo = $("#publicFairInfo");
+    if (publicFairInfo) {
+      publicFairInfo.classList.toggle("hidden", !park.publicFairPricing);
+      publicFairInfo.innerHTML = !park.publicFairPricing ? "" :
+        '<strong>Eintritt & Fahrpreise</strong><p>' + escapeHtml(park.publicFairVisitCopy) + '</p><div>' +
+        [[park.priceSourceUrl,"Eintritt & Zeiten"],[park.officialMapUrl,"Offizieller Lageplan"],
+          [park.ticketUrl,"Offizielle Tickets"],[park.officialPassUrl,"Pässe & Extras"]]
+          .filter(([url]) => typeof url === "string" && /^https:\/\//i.test(url))
+          .map(([url,label]) => '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + ' ↗</a>')
+          .join("") + '</div>';
+    }
 
     rideSearch = "";
     onlyFavorites = false;
@@ -2223,6 +2235,19 @@
     return price === null ? "pro Fahrt eingeben" : formatEuro(price);
   }
 
+  function publicFairPriceText(ride, park = activeParkConfig()) {
+    if (!park?.publicFairPricing) return "";
+    const rate = park.currencyRateGbpPerEur;
+    const [min, max] = ride?.standardGbp || [];
+    if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(min) || !Number.isFinite(max)) return "Vor Ort prüfen";
+    return "ca. " + (min === max ? formatEuro(min / rate)
+      : formatEuro(min / rate) + " bis " + formatEuro(max / rate));
+  }
+
+  function poundsText(value) {
+    return new Intl.NumberFormat("en-GB", {style:"currency",currency:"GBP"}).format(value);
+  }
+
   function parkTracksRidePrices(parkSlug = activeParkSlug) {
     return PARKS[parkSlug]?.perRidePricing === true;
   }
@@ -2565,7 +2590,8 @@
           "<span class=\"mpcRideBadge\">✦ CHRISTMAS EDITION</span>" : "");
       const fair = venueIsFair();
       const combo = fairComboForRide(ride.id);
-      const priceBadge = fair ? "<span class=\"ridePricePill\"><span>FAHRPREIS</span><b>" + escapeHtml(ridePriceText(ride)) + "</b></span>" +
+      const listedPrice = fair ? publicFairPriceText(ride) : "";
+      const priceBadge = fair ? "<span class=\"ridePricePill\"><span>" + (listedPrice && ride.standardGbp ? "VORVERKAUF" : "FAHRPREIS") + "</span><b>" + escapeHtml(listedPrice || ridePriceText(ride)) + "</b></span>" +
         (combo ? "<span class=\"rideComboPill\">Kombi " + escapeHtml(formatEuro(manualFairPrice("combo:" + combo.id) ?? combo.priceEuro)) + "</span>" : "") : parkTracksRidePrices()
           ? '<span class="ridePricePill parkSinglePrice"><span>EINZELPREIS</span><b>' +
             escapeHtml(parkSingleRidePrice(ride)) + '</b></span>'
@@ -4598,7 +4624,9 @@
       fairPriceField.querySelector(".fairPriceHint").textContent = parkPrice
         ? "Einzelpreis laut Karls: " + parkSingleRidePrice(selectedRide) +
           ". Mit Tageskarte kannst du 0 € eintragen. Leer lassen, wenn du keinen Betrag speichern willst."
-        : "Richtpreis vorausgefüllt, sofern bekannt. Prüfe den tatsächlich gezahlten Betrag; Änderungen sind jederzeit möglich.";
+        : activeParkConfig()?.publicFairPricing
+          ? "Trage den tatsächlich gezahlten Eurobetrag ein, z. B. aus deiner Kartenabrechnung. Pfund- und Richtpreise stehen im Attraktionsdetail."
+          : "Richtpreis vorausgefüllt, sofern bekannt. Prüfe den tatsächlich gezahlten Betrag; Änderungen sind jederzeit möglich.";
     }
     if (fairTicketField) fairTicketField.classList.toggle("hidden", !combo);
     if (fairPriceInput) {
@@ -4954,7 +4982,13 @@
       if (value !== undefined && value !== null && value !== "") facts.push([label,String(value),extraClass]);
     };
     if (fair) {
-      add("Fahrpreis",ridePriceText(ride),"price");
+      const listedPrice = publicFairPriceText(ride);
+      if (listedPrice) {
+        add("Vorverkauf · Richtwert",listedPrice,"price");
+        add("Bereich",ride.zone);
+      } else {
+        add("Fahrpreis",ridePriceText(ride),"price");
+      }
       const combo=fairComboForRide(ride.id);
       if (combo) add("Kombiticket · "+combo.label,formatEuro(manualFairPrice("combo:"+combo.id) ?? combo.priceEuro),"price");
     }
@@ -4983,6 +5017,8 @@
     add("Theoretische Kapazität",parkFactValue(ride.capacityPerHour,"Personen/Std."));
     add("Besonderheit",ride.special);
     if (fair) {
+      add("Größenhinweise (Veranstalter)",ride.heightRule);
+      add("Altershinweise (Veranstalter)",ride.ageRule);
       add("Maße (B × T × H)",ride.dimensions);
       add("Kapazität",ride.capacity);
     }
@@ -5002,10 +5038,22 @@
     if (ride.rideIndexUrl) link(ride.rideIndexUrl,"Ride-Index");
     if (ride.technicalSourceUrl) link(ride.technicalSourceUrl, parkTracksRidePrices() ? "Offizielle Infos" : "Technische Daten · Quelle");
     if (ride.safetySourceUrl) link(ride.safetySourceUrl,"Offizielle Größen- und Altersregeln");
+    if (activeParkConfig()?.publicFairPricing && ride.standardGbp) {
+      link(activeParkConfig()?.currencyRateSourceUrl, "EZB-Wechselkurs · " + activeParkConfig().currencyRateDate);
+    }
     const imgSrc=world?.imageSourceUrl || ride.imageSourceUrl;
     if(imgSrc) link(imgSrc,"Bildquelle: "+(world?.imageCredit || ride.imageCredit || "Original"));
     if (ride.imageLicenseUrl) link(ride.imageLicenseUrl,"Bildlizenz");
 
+    const priceDetails = fair && activeParkConfig()?.publicFairPricing && ride.tariffs?.length
+      ? '<details class="publicFairTariffs" open><summary>Offizielle Preise in Pfund (£)</summary><div class="rideFactGrid">' +
+        ride.tariffs.map(([name, advance, onDay]) => {
+          const label = name.replace(/^Ride Admission/, "Einzelfahrt").replace(/^Admission - Fast-track/, "Fast Track")
+            .replace(/^Adult\/Teen/, "Erwachsene/Jugendliche").replace(/^Adult/, "Erwachsene").replace(/^Child/, "Kinder");
+          return '<div class="rideFactCard price"><span>' + escapeHtml(label) + '</span><b>' +
+            escapeHtml(poundsText(advance) + " vorab · " + poundsText(onDay) + " am Tag") + '</b></div>';
+        }).join("") + '</div></details>'
+      : "";
     const infoNote=!fair && (ride.minHeightCm || ride.minAgeYears || ride.maxHeightCm)
       ? "<p class=\"parkFactNote\">Alters- und Größenregeln können zusätzliche Begleitpflichten enthalten. Maßgeblich sind die aktuellen Hinweise der Attraktion vor Ort.</p>"
       : "";
@@ -5014,7 +5062,7 @@
       (fair ? "<div class=\"fairTechGrid\">" + fairTechnicalDetails(ride).map(([symbol,label,value])=>
         "<div class=\"fairTechCell\"><span aria-hidden=\"true\">"+symbol+"</span><small>"+escapeHtml(label)+"</small><b>"+escapeHtml(value)+"</b></div>"
       ).join("")+"</div>" : "") +
-      "<div class=\"rideFactGrid\">" + factHtml + "</div>" + infoNote +
+      "<div class=\"rideFactGrid\">" + factHtml + "</div>" + priceDetails + infoNote +
       (fair ? "<div class=\"ridePriceNote\">Technikwerte nur aus belegten Quellen. " + (activeParkConfig()?.manualFairPricePerRide === true
         ? "Je Fahrt zählt der tatsächlich gezahlte Preis." : "Fahrpreise sind Vorschläge und bei jeder Fahrt änderbar.") + "</div>" : "") +
       (links.length ? "<div class=\"rideFactSources\">"+links.join("")+"</div>" : "");

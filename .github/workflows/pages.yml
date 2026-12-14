@@ -85,6 +85,9 @@ jobs:
       - name: Test Köln Deutz Herbstvolksfest 2026
         run: node naehen/test-koeln-deutz-herbstvolksfest-2026.cjs
 
+      - name: Test London Winter Wonderland 2026–27
+        run: node naehen/test-london-winter-wonderland-2026.cjs
+
       - name: Test Kläschenmarkt Lemgo 2026
         run: node naehen/test-lemgo-klaeschen-2026.cjs
 
