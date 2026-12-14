@@ -137,7 +137,8 @@
     return String(session?.rideId || "").startsWith("wintershow-");
   }
   function isShowSession(session) {
-    return isNonRideSession(session) && !isGameSession(session) && !isFoodSession(session);
+    return isNonRideSession(session) && !isGameSession(session) && !isFoodSession(session) &&
+      !String(session?.rideId || "").startsWith("wintershow-london-pass-");
   }
   function iceStockWinner(session) {
     if (!isGameSession(session)) return "";
@@ -1257,6 +1258,7 @@
     if (archiveDetailEyebrow) archiveDetailEyebrow.textContent = "Gespeicherter " + dayWord;
     const disclaimer = $("#parkDisclaimer");
     if (disclaimer) disclaimer.innerHTML = "NÄHEN · Dein unabhängiger " + (venueIsFair(parkSlug) ? "Kirmesbegleiter" : "Parkbegleiter") + ".<br>" + escapeHtml(park.disclaimer) +
+      (park.publicFairPricing && park.cardImageSourceUrl ? ' <a href="' + escapeHtml(park.cardImageSourceUrl) + '" target="_blank" rel="noopener noreferrer">Hintergrund: ' + escapeHtml(park.cardImageCredit) + '</a>' : "") +
       (park.priceSourceUrl && !park.publicFairPricing ? ' <a href="' + escapeHtml(park.priceSourceUrl) + '" target="_blank" rel="noopener">Offizielle Preisliste</a>' : "");
     const publicFairInfo = $("#publicFairInfo");
     if (publicFairInfo) {
@@ -1822,6 +1824,7 @@
       .upsert(payload, { onConflict: "id" })
       .select("id,status");
     if (result.error && payload.ticket_metadata && session.queueVariant !== "front_row" &&
+      !String(session.ticketComboRole || "").startsWith("offer-") &&
       /ticket_metadata|schema cache|unknown column/i.test(result.error.message || "")) {
       // Existing Supabase installations keep working until the optional SQL migration runs.
       delete payload.ticket_metadata;
@@ -2147,6 +2150,7 @@
   function renderAll() {
     renderSpielo();
     renderParkDay();
+    renderLondonOffers();
     renderRides();
     renderStats();
     renderWinterShowStatus();
@@ -2179,6 +2183,14 @@
       button.classList.add("primary");
       headline.textContent = sessions.length ? "Letzte Nähbilanz steht." : "Heute wird genäht.";
       $("#logDayLabel").textContent = sessions.length ? "LETZTER " + dayWord : "NOCH NICHT GESTARTET";
+    }
+    if (activeParkSlug === window.NAEHEN_LONDON_PASSES?.parkSlug) {
+      const subtitle = $("#parkDayEyebrow");
+      if (subtitle) subtitle.textContent = "LONDON · HYDE PARK · WINTER 2026/27";
+      headline.textContent = parkDay ? "Winter Wonderland seit " +
+        new Date(parkDay.started_at || parkDay.startedAt || Date.now())
+          .toLocaleTimeString("de-DE", {hour:"2-digit",minute:"2-digit",timeZone:"Europe/London"})
+        : "Winter in London.";
     }
     if (activeParkSlug === "phantasialand" && WINTERTRAUM_ACTIVE) {
       const subtitle = $("#parkDayEyebrow");
@@ -2314,21 +2326,159 @@
   }
 
   function fairTicketNote(session) {
+    if (String(session?.rideId || "").startsWith("wintershow-london-pass-")) return "Angebotsticket";
+    if (["offer-ride","offer-credit"].includes(session.ticketComboRole)) {
+      const offer = window.NAEHEN_LONDON_PASSES?.byId[session.ticketComboId];
+      return (session.ticketComboRole === "offer-credit" ? "Aus Guthaben" : "Im Ticket enthalten") +
+        (offer ? " · " + offer.name : "");
+    }
     if (session.ticketComboRole === "purchase") return "Kombiticket gekauft";
     if (session.ticketComboRole === "redeem") return "Kombiticket eingelöst";
     return "";
   }
 
 
+  function renderLondonOffers() {
+    const section = $("#londonOffers");
+    if (!section) return;
+    const api = window.NAEHEN_LONDON_PASSES;
+    const visible = api && activeParkSlug === api.parkSlug;
+    section.classList.toggle("hidden", !visible);
+    if (!visible) {
+      section.innerHTML = "";
+      return;
+    }
+    const purchases = parkDay ? api.purchases(sessions, parkDay.id) : [];
+    const rate = activeParkConfig()?.currencyRateGbpPerEur;
+    const offerCard = offer => {
+      const saved = purchases.some(row => api.offerPurchase(row)?.id === offer.id);
+      const price = Number.isFinite(offer.gbp) && Number.isFinite(rate) && rate > 0
+        ? (offer.from ? "ab ca. " : "ca. ") + formatEuro(offer.gbp / rate) + " · " +
+          (offer.from ? "ab " : "") + poundsText(offer.gbp)
+        : "Preis im offiziellen Ticketshop";
+      return '<article class="londonOffer"><strong>' + escapeHtml(offer.name) + '</strong><small>' +
+        escapeHtml(price) + '</small><p>' + escapeHtml(offer.copy) + '</p>' +
+        '<button type="button" class="btn secondary" data-london-offer="' + escapeHtml(offer.id) + '"' +
+        (saved ? " disabled" : "") + '>' + (saved ? "✓ Eingetragen" : "Ticket eintragen") + '</button></article>';
+    };
+    const expanded = section.querySelector("details")?.open;
+    section.innerHTML = '<header><span>HYDE PARK · 2026/27</span><h2>Tickets & Angebote</h2>' +
+      '<p>Pass einmal mit dem gezahlten Eurobetrag eintragen. Enthaltene Fahrten danach dem Pass zuordnen: 0 € im Protokoll, ohne doppelte Ausgabe.</p>' +
+      '<p>Fahrpässe gelten am gebuchten Tag. Guthaben wird nicht automatisch heruntergezählt.</p></header>' +
+      '<div class="londonOfferGrid londonOfferGridFeatured">' + api.offers.slice(0,4).map(offerCard).join("") + '</div>' +
+      '<details' + (expanded ? ' open' : '') + '><summary>Weitere Pakete & Fahrguthaben</summary>' +
+      '<div class="londonOfferGrid">' + api.offers.slice(4).map(offerCard).join("") + '</div></details>' +
+      '<a href="' + escapeHtml(api.sourceUrl) + '" target="_blank" rel="noopener noreferrer">Offizielle Ticketangebote ↗</a>';
+    section.querySelectorAll("[data-london-offer]").forEach(button => {
+      button.addEventListener("click", () => openLondonOfferEditor(button.dataset.londonOffer));
+    });
+  }
+
+  let savingLondonOffer = false;
+  function openLondonOfferEditor(offerId) {
+    const api = window.NAEHEN_LONDON_PASSES, offer = api?.byId[offerId];
+    if (!offer || activeParkSlug !== api.parkSlug || savingLondonOffer) return;
+    if (!parkDay || parkDay.park_slug !== activeParkSlug) {
+      toast("Bitte erst den Kirmestag starten.");
+      $("#parkDayBtn")?.scrollIntoView({block:"center"});
+      return;
+    }
+    if (api.purchases(sessions,parkDay.id).some(row => api.offerPurchase(row)?.id === offer.id)) return;
+    const dayId = parkDay.id, userId = currentUserId();
+    const dialog = document.createElement("dialog");
+    dialog.className = "londonOfferDialog";
+    dialog.innerHTML = '<form><h3></h3><label>Gezahlter Preis (€)<input name="price" type="text" inputmode="decimal" autocomplete="off" required placeholder="z. B. 35,00"></label>' +
+      '<p>Den tatsächlichen Eurobetrag eintragen, nicht den Preis in Pfund.</p><div class="londonOfferDialogActions"><button type="button" class="btn ghost">Abbrechen</button><button type="submit" class="btn secondary">Ticket speichern</button></div><p role="alert" hidden></p></form>';
+    dialog.querySelector("h3").textContent = offer.name;
+    const form = dialog.querySelector("form"), input = form.elements.price;
+    const error = dialog.querySelector('[role="alert"]');
+    dialog.querySelector('button[type="button"]').addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => dialog.remove(), {once:true});
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (savingLondonOffer || activeParkSlug !== api.parkSlug || parkDay?.id !== dayId ||
+          currentUserId() !== userId || (parkDay.user_id && parkDay.user_id !== userId)) return;
+      if (api.purchases(sessions,dayId).some(row => api.offerPurchase(row)?.id === offer.id)) {
+        dialog.close();
+        return;
+      }
+      const raw = input.value.trim().replace(",", ".");
+      if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)) {
+        error.textContent = "Bitte den Eurobetrag eingeben (auch 0,00 ist möglich).";
+        error.hidden = false;
+        input.focus();
+        return;
+      }
+      savingLondonOffer = true;
+      const timestamp = Date.now();
+      const session = {
+        id:createId(),rideId:api.purchasePrefix+offer.id,rideName:offer.name,parkSlug:api.parkSlug,
+        type:"regular",posted:null,priceEuro:Number(raw),ticketComboId:offer.id,
+        ticketComboRole:"offer-purchase",startedAt:timestamp,endedAt:timestamp,
+        duration:null,status:"ridden",parkDayId:dayId,synced:false
+      };
+      sessions = [session,...sessions];
+      persistLocalState();
+      dialog.close();
+      renderAll();
+      try {
+        if (supa && userId) {
+          await saveFinishedToCloud(session,userId);
+          if (currentUserId() !== userId || activeParkSlug !== api.parkSlug || parkDay?.id !== dayId) return;
+          session.synced = true;
+          persistLocalState();
+        }
+        toast("🎟 Ticket eingetragen · " + formatEuro(session.priceEuro));
+      } catch (failure) {
+        console.warn("Angebot lokal gespeichert; Cloud-Sync ausstehend",failure);
+        toast("🎟 Ticket lokal gespeichert. Cloud-Sync folgt.");
+      } finally { savingLondonOffer = false; }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function londonOfferRideOptions(ride = selectedRide) {
+    const api = window.NAEHEN_LONDON_PASSES;
+    return api && activeParkSlug === api.parkSlug && parkDay?.park_slug === api.parkSlug && ride
+      ? api.options(sessions,parkDay.id,ride.id) : [];
+  }
+
+  function renderLondonOfferSelector(ride) {
+    const field = $("#londonRideOfferField"), select = $("#londonRideOffer");
+    if (!field || !select) return;
+    const options = londonOfferRideOptions(ride);
+    field.classList.toggle("hidden", !options.length);
+    select.replaceChildren(new Option("Einzelfahrt · Preis manuell", ""), ...options.map(option => new Option(option.label, option.value)));
+    select.onchange = () => applyLondonOfferSelection(select.value);
+    applyLondonOfferSelection("");
+  }
+
+  function applyLondonOfferSelection(value) {
+    const field = $("#fairPriceInput"), note = $("#londonRideOfferNote");
+    if (!field || !note) return;
+    const choice = value ? londonOfferRideOptions().find(option => option.value === value) : null;
+    field.readOnly = !!choice;
+    if (choice) field.value = "0,00";
+    else if (activeParkSlug === window.NAEHEN_LONDON_PASSES?.parkSlug) field.value = "";
+    note.textContent = choice?.role === "offer-credit"
+      ? "Nur auswählen, wenn die komplette Fahrt mit diesem Guthaben bezahlt wurde."
+      : choice ? "Der Preis wurde bereits beim Angebotsticket erfasst." : "";
+  }
+
   function fairMoneySummary(rows) {
     const ridden = (rows || []).filter(row => row.status === "ridden");
     const priced = ridden.filter(row => row.priceEuro !== null && row.priceEuro !== undefined &&
       row.priceEuro !== "" && Number.isFinite(Number(row.priceEuro)) && Number(row.priceEuro) >= 0);
+    const tickets = ridden.filter(row => String(row.rideId || "").startsWith("wintershow-london-pass-"));
+    const rides = ridden.filter(row => !String(row.rideId || "").startsWith("wintershow-london-pass-"));
     return {
       total: priced.reduce((sum, row) => sum + Number(row.priceEuro), 0),
       missing: ridden.length - priced.length,
-      count: ridden.length,
-      unique: new Set(ridden.map(row => row.rideId || row.rideName)).size
+      count: rides.length,
+      tickets: tickets.length,
+      ticketTotal: priced.filter(row => tickets.includes(row)).reduce((sum, row) => sum + Number(row.priceEuro), 0),
+      unique: new Set(rides.map(row => row.rideId || row.rideName)).size
     };
   }
 
@@ -2405,6 +2555,7 @@
       .filter(price => Number.isFinite(price) && price >= 0);
     const total = priced.reduce((sum, price) => sum + price, 0);
     const missing = sessionsForReceipt.length - priced.length;
+    const money = fairMoneySummary(sessionsForReceipt);
     const average = priced.length ? total / priced.length : 0;
     const date = sourceDay?.started_at || sourceDay?.startedAt || Date.now();
     const title = String(receiptPark.receiptTitle || receiptPark.name || "Kirmes").toUpperCase();
@@ -2419,8 +2570,10 @@
       "<div class=\"fairReceiptRule\"></div>" +
       "<div class=\"fairReceiptTotal\"><span>GESAMT</span><b>" + escapeHtml(formatEuro(total)) + "</b></div>" +
       "<div class=\"fairReceiptFoot\">" +
-        sessionsForReceipt.length + " Fahrt" + (sessionsForReceipt.length === 1 ? "" : "en") +
-        (priced.length ? " · Ø " + escapeHtml(formatEuro(average)) + " / Fahrt" : "") +
+        money.count + " Fahrt" + (money.count === 1 ? "" : "en") +
+        (money.tickets ? " · " + money.tickets + " Angebotsticket" + (money.tickets === 1 ? "" : "s") +
+          " (" + escapeHtml(formatEuro(money.ticketTotal)) + ")" : "") +
+        (priced.length && !money.tickets ? " · Ø " + escapeHtml(formatEuro(average)) + " / Fahrt" : "") +
         (missing ? "<br>" + missing + " Preis" + (missing === 1 ? "" : "e") + " fehlt/fehlen" : "") +
         "<br>Fahrpreise basieren auf den je Fahrt gespeicherten Beträgen." +
         "<br><b>Danke fürs Nähen.</b>" +
@@ -3234,7 +3387,7 @@
         const ticketNote = fairTicketNote(session);
         const price = session.priceEuro === null || session.priceEuro === undefined
           ? "Preis fehlt" : formatEuro(session.priceEuro);
-        const state = session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
+        const state = String(session.rideId || "").startsWith("wintershow-london-pass-") ? "Ticket" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
         const operator = operatorForSession(session, parkSlug);
         return "<div class=\"archiveRideRow protocolTimelineRow\">" + protocolPhoto(protocolSessionRideId(session, parkSlug), parkSlug, protocolSeasonForDay(day, parkSlug)) +
           "<div><b>" + escapeHtml(session.rideName) +
@@ -3793,7 +3946,7 @@
         ? (session.status === "ridden" && session.priceEuro !== null && session.priceEuro !== undefined
           ? formatEuro(session.priceEuro) : "–")
         : (session.duration === null || session.duration === undefined ? "läuft" : minutesRounded(session.duration) + " min");
-      const state = isFoodSession(session) ? "🍓 Essen" : isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
+      const state = String(session.rideId || "").startsWith("wintershow-london-pass-") ? "🎟 Ticket erfasst" : isFoodSession(session) ? "🍓 Essen" : isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
       const operator = operatorForSession(session, session.parkSlug || activeParkSlug);
       const ticketNote = fairTicketNote(session);
       const deletable = !!parkDay && ["ridden","aborted"].includes(session.status) && (!active || String(active.id) !== String(session.id));
@@ -3805,7 +3958,7 @@
         (operator ? "<small class=\"logOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
         (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
         admissionNoteHtml(session) + paidRidePriceHtml(session, logSlug) +
-        "<small>" + (isFoodSession(session) ? "Essen" : isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
+        "<small>" + (String(session.rideId || "").startsWith("wintershow-london-pass-") ? "Ticket" : isFoodSession(session) ? "Essen" : isGameSession(session) ? "🥌 Spiel" : isShowSession(session) ? "✨ Wintershow" : venueIsFair(session.parkSlug || activeParkSlug) ? "Fahrt" : sessionQueueModeLabel(session)) + " · " +
         escapeHtml(rideTimeLabel(session)) +
         "</small></div><div class=\"logEntryActions\"><b>" + escapeHtml(duration) + "</b><small>" +
         escapeHtml(state) + "</small>" + editRideButtonHtml(session, parkDay) + (deletable ? "<button type=\"button\" class=\"logDeleteBtn\" data-delete-log-id=\"" + escapeHtml(String(session.id)) + "\" aria-label=\"Eintrag " + escapeHtml(session.rideName) + " löschen\">🗑 Löschen</button>" : "") +
@@ -4007,10 +4160,10 @@
     if (!parkDay || savingDirectRepeat || savingWinterShow) return;
     const session = sessions.find(item => String(item.id) === String(sessionId));
     if (!session || (active && String(active.id) === String(session.id))) return;
-    if (session.ticketComboRole === "purchase" &&
-      sessions.some(s => s.status === "ridden" && s.ticketComboRole === "redeem" &&
+    if (["purchase","offer-purchase"].includes(session.ticketComboRole) &&
+      sessions.some(s => s.status === "ridden" && ["redeem","offer-ride","offer-credit"].includes(s.ticketComboRole) &&
         String(s.ticketPurchaseId) === String(session.id))) {
-      toast("💶 Erst die Kombiticket-Einlösung löschen, danach den Kauf.");
+      toast("💶 Erst die zugeordneten Fahrten entfernen, danach das Ticket.");
       return;
     }
     if (!window.confirm('Eintrag „' + session.rideName + '“ wirklich löschen? Er wird aus dem laufenden Parktag entfernt.')) return;
@@ -4654,6 +4807,7 @@
     singleButton.textContent = selectedRide.singleRider ? "Single Rider" : "Single Rider · nicht vorhanden";
 
     $$("[data-qtype]").forEach((button, index) => button.classList.toggle("on", index === 0));
+    renderLondonOfferSelector(selectedRide);
     openSheet("queueSheet");
   }
 
@@ -4661,7 +4815,14 @@
   async function recordFairRide() {
     if (!venueIsFair() || !parkDay || !selectedRide || savingFairRide) return;
     const input = $("#fairPriceInput");
-    const raw = (input?.value || "").trim().replace(",", ".");
+    const offerValue = $("#londonRideOffer")?.value;
+    const selectedOffer = offerValue ? londonOfferRideOptions().find(option => option.value === offerValue) : null;
+    if (offerValue && !selectedOffer) {
+      toast("Das ausgewählte Ticket ist für diese Fahrt nicht mehr verfügbar.");
+      renderLondonOfferSelector(selectedRide);
+      return;
+    }
+    const raw = selectedOffer ? "0" : (input?.value || "").trim().replace(",", ".");
     const price = Number(raw);
     if (!raw || !Number.isFinite(price) || price < 0 || !/^\d+(?:\.\d{1,2})?$/.test(raw)) {
       toast("💶 Bitte den tatsächlich gezahlten Fahrpreis eingeben (auch 0,00 € ist möglich).");
@@ -4687,9 +4848,9 @@
       type: "regular",
       posted: null,
       priceEuro: Math.round(price * 100) / 100,
-      ticketComboId: combo && ticketMode !== "single" ? combo.id : null,
-      ticketComboRole: combo && ticketMode !== "single" ? (ticketMode === "combo" ? "purchase" : "redeem") : null,
-      ticketPurchaseId: ticketMode === "redeem" ? pending.id : null,
+      ticketComboId: selectedOffer?.offer.id || (combo && ticketMode !== "single" ? combo.id : null),
+      ticketComboRole: selectedOffer?.role || (combo && ticketMode !== "single" ? (ticketMode === "combo" ? "purchase" : "redeem") : null),
+      ticketPurchaseId: selectedOffer?.purchase.id || (ticketMode === "redeem" ? pending.id : null),
       startedAt: timestamp,
       endedAt: timestamp,
       duration: null,
@@ -5458,7 +5619,7 @@
   function fairDailyRecap(sourceSessions, day) {
     const slug = day?.park_slug || day?.parkSlug || activeParkSlug;
     const money = fairMoneySummary(sourceSessions);
-    const ridden = (sourceSessions || []).filter(row => row.status === "ridden")
+    const ridden = (sourceSessions || []).filter(row => row.status === "ridden" && !String(row.rideId || "").startsWith("wintershow-london-pass-"))
       .sort((a,b) => Number(a.startedAt || 0) - Number(b.startedAt || 0));
     const topCounts = new Map();
     ridden.forEach(row => {

@@ -19,8 +19,8 @@ assert.equal(park.liveWaits,false);
 assert.equal(park.supportsPostedWait,false);
 assert.match(park.officialMapUrl,/hydeparkwinterwonderland\.com\/map\//);
 assert.ok(!park.specialMap);
-assert.equal(new Set(rides.map(r=>r.id)).size,34);
-assert.equal(rides.length,34);
+assert.equal(new Set(rides.map(r=>r.id)).size,35);
+assert.equal(rides.length,35);
 assert.equal(rides.filter(r=>r.imageUrl && r.tariffs).length,19);
 for (const ride of rides) {
   assert.match(ride.id,/^london-ww26-/);
@@ -46,4 +46,4 @@ assert.ok(app.includes("window.NAEHEN_LONDON_WINTER_WONDERLAND_2026"));
 assert.ok(index.indexOf(config)<index.indexOf("app.js?v="));
 assert.ok(sw.includes(config));
 assert.match(app,/function defaultFairPrice\(ride\) \{\s+if \(activeParkConfig\(\)\?\.manualFairPricePerRide === true\) return null;/);
-console.log("PASS London: official season, 34 distinct events, GBP tariff/EUR estimate and no manual prefill.");
+console.log("PASS London: official season, 35 distinct events, GBP tariff/EUR estimate and no manual prefill.");

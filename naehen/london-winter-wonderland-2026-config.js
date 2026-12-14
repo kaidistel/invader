@@ -41,7 +41,11 @@
     ["Winter Spinner","Familienfahrgeschäft"],
     ["Flying Jumbos","Familienkarussell"]
   ];
-  const lineup = official.concat(santaLand.map(([name,type], i) => ({
+  const announcedWithExplorer = {
+    id:"pirate-ship",name:"Pirate Ship",type:"Schiffschaukel",zone:"Bereich offen",
+    sourceUrl:base+"/package/explorer-pass/",font:"Century Gothic"
+  };
+  const lineup = official.concat([announcedWithExplorer],santaLand.map(([name,type], i) => ({
     id: name.toLowerCase().replace(/’/g, "").replace(/[^a-z0-9]+/g, "-"),
     name,type,zone:"Santa Land",sourceUrl:terms,
     font:["Georgia","Optima","Trebuchet MS","Tahoma","Gill Sans","Verdana","Candara"][i % 7]
@@ -60,7 +64,8 @@
     return {...ride,id,priceEuro:null,technicalSourceUrl:ride.sourceUrl};
   });
   aliases["olympia looping"]=aliases["munich looping"]="london-ww26-munich-looping";
-  const hero=official.find(ride=>ride.id==="the-giant-wheel").imageUrl;
+  const heroFallback=official.find(ride=>ride.id==="the-giant-wheel").imageUrl;
+  const hero="https://www.visitlondon.com/-/media/images/london/visit/whats-on/special-events/winterland/winter-wonderland-wheel-1920-1080.jpg?rev=92e24ea79d7142728d0612ec015b032f";
   window.NAEHEN_LONDON_WINTER_WONDERLAND_2026={
     park:{
       slug:"london-winter-wonderland-2026",kind:"fair",name:"Hyde Park Winter Wonderland 2026/27",
@@ -74,15 +79,15 @@
       publicFairPricing:true,currencyRateGbpPerEur:0.83538,currencyRateDate:"14.12.2026",
       currencyRateSourceUrl:"https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html",
       liveDataUrl:null,liveWaits:false,supportsPostedWait:false,manualFairPricePerRide:true,sortMode:"configured",
-      fairZones:["Thrillville","Bavarian Village","Arctic Circle","Santa Land","Skater’s Corner","Show Town"],
+      fairZones:["Thrillville","Bavarian Village","Arctic Circle","Santa Land","Skater’s Corner","Show Town","Bereich offen"],
       receiptTitle:"HYDE PARK WINTER WONDERLAND 2026/27",receiptLocation:"LONDON · HYDE PARK",
-      cardImage:hero,heroImage:hero,cardImageCredit:imageCredit,
-      cardImageSourceUrl:official.find(ride=>ride.id==="the-giant-wheel").sourceUrl,
-      cardCopy:"34 Attraktionen · Fahrpreise in € und £ · offizieller Plan und Tickets",
+      cardImage:hero,heroImage:hero,cardImageFallback:heroFallback,heroImageFallbackUrls:[heroFallback],
+      cardImageCredit:"Visit London",cardImageSourceUrl:"https://www.visitlondon.com/things-to-do/event/8696953-winter-wonderland-in-hyde-park",
+      cardCopy:"35 Attraktionen · Fahrpreise in € und £ · offizieller Plan und Tickets",
       noLiveLabel:"LONDON · KEINE LIVE-WARTEZEITEN",
       noLiveMessage:"Eintritt mit Zeitfenster. Ab £25 an Aktivitäten in einer Online-Vorausbuchung gibt es je £25 einen freien Eintritt. Fahrten direkt mit dem tatsächlich gezahlten Eurobetrag eintragen.",
       noLiveAlarmMessage:"Für Winter Wonderland stehen keine Wartezeit-Alarme zur Verfügung.",
-      disclaimer:"Unabhängige Fan-App. 19.11.2026–03.01.2027, am 25.12. geschlossen. Öffnungszeiten und Eintrittspreis hängen vom gewählten Zeitfenster ab. Die Auswahl umfasst 19 Attraktionen mit offizieller Einzelpreisliste und 15 im Santa-Land-Pass genannte Fahrgeschäfte ohne bestätigte Einzelpreise. Europreise sind nur Richtwerte (EZB, 14.12.2026); verbindlich ist der Pfundpreis beim Veranstalter. Individuelle Fahrpreise werden nicht vorausgefüllt."
+      disclaimer:"Unabhängige Fan-App. 19.11.2026–03.01.2027, am 25.12. geschlossen. Öffnungszeiten und Eintrittspreis hängen vom gewählten Zeitfenster ab. Die Auswahl umfasst 19 Attraktionen mit offizieller Einzelpreisliste und 15 im Santa-Land-Pass genannte Fahrgeschäfte plus Pirate Ship ohne bestätigte Einzelpreise. Europreise sind nur Richtwerte (EZB, 14.12.2026); verbindlich ist der Pfundpreis beim Veranstalter. Individuelle Fahrpreise werden nicht vorausgefüllt."
     },
     rides,worlds,fonts,aliases,rideConfig,exclusions:{ids:[],namePatterns:[]}
   };

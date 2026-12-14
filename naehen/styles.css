@@ -2597,3 +2597,25 @@ body[data-park="london-winter-wonderland-2026"] .ridePricePill b { white-space: 
 .publicFairInfo p { margin: .4rem 0; font-size: .9em; }
 .publicFairInfo div { display: flex; flex-wrap: wrap; gap: .45rem .8rem; }
 .publicFairInfo a { color: inherit; font-size: .85em; font-weight: 600; }
+
+.londonOffers { margin: .9rem 0 1.2rem; padding: 1rem; border: 1px solid rgba(135,194,225,.58); border-radius: 1rem; background: rgba(8,28,47,.90); }
+.londonOffers h2 { margin: .25rem 0 .45rem; }
+.londonOffers header span { color: #b6e4ff; font-size: .73rem; font-weight: 700; letter-spacing: .12em; }
+.londonOffers p, .londonOfferDialog p { font-size: .85rem; margin: .4rem 0 .7rem; }
+.londonOfferGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .55rem; margin-bottom: .65rem; }
+.londonOffer { display:flex; flex-direction:column; align-items:flex-start; background: rgba(22,56,83,.86); border: 1px solid rgba(154,203,231,.35); border-radius: .65rem; padding: .65rem; min-width: 0; }
+.londonOffer p { flex: 1; }
+.londonOffer small, .londonOffers > a { color:#b6e4ff; }
+.londonOffer .btn { padding:.45rem .6rem; font-size:.8rem; }
+.londonOfferDialog { width:min(calc(100% - 2rem),25rem); color:#f4faff; background:#102a40; border:1px solid #87c2e1; border-radius:.9rem; padding:1rem; }
+.londonOfferDialog::backdrop { background:#04101bd0; }
+.londonOfferDialog label { display:grid; gap:.3rem; }
+.londonOfferDialog input, #londonRideOffer { width:100%; min-width:0; color:#f4faff; background:#172e42; border:1px solid #8eadd1; padding:.6rem; border-radius:.5rem; }
+.londonOfferDialogActions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; }
+
+.londonOffers details { margin: .4rem 0 .6rem; }
+.londonOffers details summary { cursor:pointer; padding: .3rem 0; font-weight:700; }
+@media (max-width: 480px) {
+  .londonOfferGridFeatured { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:min(78%,14rem); overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:.3rem; }
+  .londonOfferGridFeatured .londonOffer { scroll-snap-align:start; }
+}

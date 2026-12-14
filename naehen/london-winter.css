@@ -1,0 +1,69 @@
+/* London: warm midway lights under a frosty blue Hyde Park night. */
+body[data-park="london-winter-wonderland-2026"] {
+  --accent: #ffda99;
+  --accent2: #b6e4ff;
+  --line: #55748b;
+  --london-frost: #ceeaff;
+}
+body[data-park="london-winter-wonderland-2026"] .parkAtmosphere {
+  background:
+    linear-gradient(180deg,#07142625 0%,#10213956 27%,#08152be6 62%,#091424 89%),
+    var(--park-hero-image) center 34%/cover no-repeat;
+}
+body[data-park="london-winter-wonderland-2026"] .hero {
+  background: linear-gradient(138deg,#122847ee,#10223bea 61%,#572b3ce6);
+  border: 1px solid #e8c68b9c;
+  box-shadow: inset 0 1px #fff0cc45, 0 18px 36px #07122294;
+}
+body[data-park="london-winter-wonderland-2026"] .hero::before {
+  background: linear-gradient(#b8e3fc 0 33%,#f8cb79 33% 66%,#d87b85 66%);
+}
+body[data-park="london-winter-wonderland-2026"] .hero h1 {
+  font-family: Georgia, serif;
+  color: #fff3d8;
+  text-shadow: 0 3px 12px #070d18;
+}
+body[data-park="london-winter-wonderland-2026"] .sectionHead h2 {
+  font-family: Georgia, serif;
+  color: var(--london-frost);
+}
+body[data-park="london-winter-wonderland-2026"] #publicFairInfo {
+  border-color: #b3dbfb65;
+  background: linear-gradient(125deg,#142d49ef,#10223df5);
+}
+body[data-park="london-winter-wonderland-2026"] .btn.primary {
+  background: linear-gradient(145deg,#ffe6b7,#e9ba6c);
+  border-color: #f9d199;
+  color: #202233;
+}
+body[data-park="london-winter-wonderland-2026"] .publicFairInfo a { color: #d3ebff; }
+body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::before,
+body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
+  content: "";
+  position: absolute;
+  inset: -120px 0 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 25px,#e6f5ffbf 0 1.1px,transparent 1.9px),
+    radial-gradient(circle at 56px 66px,#ffffffbc 0 .7px,transparent 1.6px),
+    radial-gradient(circle at 100px 104px,#e6f5ffcf 0 1.2px,transparent 2.2px);
+  background-size: 143px 120px;
+  opacity: .46;
+  animation: london-winter-snow 14s linear infinite;
+}
+body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
+  background-position: 76px 44px;
+  opacity: .25;
+  animation-duration: 22s;
+  animation-delay: -12s;
+}
+@keyframes london-winter-snow {
+  to { transform: translateY(120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::before,
+  body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
+    animation: none;
+    display: none;
+  }
+}
