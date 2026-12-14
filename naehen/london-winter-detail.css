@@ -1,6 +1,6 @@
-/* Hyde Park after dark: frost, warm fairground bulbs and a touch of London red.
+/* Winter fairs after dark: frost, warm fairground bulbs and a touch of red.
    Archive records carry their own venue so they retain the theme in "Alle Tage". */
-:is(body[data-park="london-winter-wonderland-2026"],[data-protocol-park="london-winter-wonderland-2026"]) {
+:is(body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]),:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"])) {
   --ld-mist: #d3ecff;
   --ld-gold: #ffda99;
   --ld-frame: #c3a97b;
@@ -10,41 +10,41 @@
   --ld-rule: linear-gradient(90deg,transparent 2%,#9fbdd8 22%,#ffda99 53%,#bc647a 78%,transparent 98%);
   --ld-font: "Cormorant Garamond",Georgia,serif;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet,#archiveDetailSheet),
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet),
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) {
   background: #061122bd;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) > .sheetCard,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] > .sheetCard,
-body[data-park="london-winter-wonderland-2026"] :is(.londonOfferDialog,.rideEditDialog) {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) > .sheetCard,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) > .sheetCard,
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(.londonOfferDialog,.rideEditDialog) {
   border: 1px solid var(--ld-frame);
   background: var(--ld-pane);
   color: #f2f7fc;
   box-shadow: inset 0 1px #ffedba38, 0 20px 55px #020913b3;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#queueSheet,#activeSheet,#recapSheet) > .sheetCard,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] > .sheetCard {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#queueSheet,#activeSheet,#recapSheet) > .sheetCard,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) > .sheetCard {
   background:
     linear-gradient(180deg,#0b1c2cd9,#152841fa 11rem,#162b42 22rem,#17283f),
     var(--park-hero-image,none) center 36% / 100% auto no-repeat,
     var(--ld-pane);
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet,.londonOfferDialog) :is(h2,h3),
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] h2,
-body[data-park="london-winter-wonderland-2026"] :is(#logView > .sectionHead,#archiveView > .archiveIntro,#londonOffers) h2 {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet,.londonOfferDialog) :is(h2,h3),
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) h2,
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#logView > .sectionHead,#archiveView > .archiveIntro,#londonOffers) h2 {
   color: #fff1d2;
   font-family: var(--ld-font);
   text-shadow: 0 2px 10px #050d19;
   line-height: 1;
   overflow-wrap: anywhere;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) .eyebrow,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] .eyebrow {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) .eyebrow,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) .eyebrow {
   color: var(--ld-mist);
   letter-spacing: .12em;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) .close,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] .close {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) .close,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) .close {
   border-color: #bed6ec;
   background: #0c202fea;
   color: #fff4dc;
@@ -52,45 +52,46 @@ body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#acti
 }
 
 /* Photo feature, using the existing ride image and venue image as fallback. */
-#rideSheet[data-park="london-winter-wonderland-2026"] .sheetCard {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) .sheetCard {
   isolation: isolate;
-  overflow: auto;
+  overflow: hidden auto;
+  min-height: 0;
   padding-top: clamp(9rem,39vw,17rem);
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) {
   --ld-photo-height: clamp(12rem,49vw,21rem);
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] .worldArt {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) .worldArt {
   display: block;
   width: 100%;
   height: var(--ld-photo-height);
   overflow: hidden;
   background: var(--park-hero-image,none) center 39% / cover no-repeat,#14304a;
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] .worldArt img:not([hidden]) {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) .worldArt img:not([hidden]) {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 43%;
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] .worldArt::after {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) .worldArt::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg,#081a2e24 8%,transparent 37%,#10243ce0 79%,#152a43 100%);
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] #rideTitle {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) #rideTitle {
   color: #fff1d2;
   font-size: clamp(2.1rem,10vw,3.8rem);
   text-shadow: 0 3px 15px #050d19;
 }
-body[data-park="london-winter-wonderland-2026"] #recapSheet .recapStat b,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] .archiveStat b {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) #recapSheet .recapStat b,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) .archiveStat b {
   color: var(--ld-gold);
 }
-#rideSheet[data-park="london-winter-wonderland-2026"] #rideTitle::after,
-body[data-park="london-winter-wonderland-2026"] :is(#queueSheet,#activeSheet) h2::after,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] h2::after {
+#rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) #rideTitle::after,
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#queueSheet,#activeSheet) h2::after,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) h2::after {
   content: "";
   display: block;
   width: min(12rem,100%);
@@ -100,42 +101,42 @@ body[data-park="london-winter-wonderland-2026"] :is(#queueSheet,#activeSheet) h2
 }
 
 /* Panels and controls: not an image overlay, so data and affordances stay legible. */
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) :is(.rideFactCard,.message,.recapBox,.recapStat,.fairMoneyBadge),
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] :is(.archiveRideRow,.archiveStat,.archiveStats,.message) {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet) :is(.rideFactCard,.message,.recapBox,.recapStat,.fairMoneyBadge),
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) :is(.archiveRideRow,.archiveStat,.archiveStats,.message) {
   border-color: #7295b580;
   background-color: #101f35d9;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet,#londonOffers,.londonOfferDialog) :is(a,.mini,.meta,.fairPriceHint),
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] :is(a,.mini,small) {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#queueSheet,#activeSheet,#recapSheet,#londonOffers,.londonOfferDialog) :is(a,.mini,.meta,.fairPriceHint),
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) :is(a,.mini,small) {
   color: var(--ld-mist);
 }
-body[data-park="london-winter-wonderland-2026"] :is(#queueSheet,.londonOfferDialog,.rideEditDialog) :is(input,select) {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#queueSheet,.londonOfferDialog,.rideEditDialog) :is(input,select) {
   border: 1px solid var(--ld-cold);
   background: var(--ld-night);
   color: #f3f8ff;
   color-scheme: dark;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#rideSheet,#activeSheet,#recapSheet) .btn.primary,
-body[data-park="london-winter-wonderland-2026"] #queueSheet.fairLogMode #startQueue,
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#rideSheet,#activeSheet,#recapSheet) .btn.primary,
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) #queueSheet.fairLogMode #startQueue,
 body[data-park="london-winter-wonderland-2026"] .londonOfferDialog button[type="submit"],
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] .btn.primary {
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) .btn.primary {
   border-color: #ffddaa;
   background: linear-gradient(130deg,#ffeabb,#e8b675);
   color: #191d2b;
 }
-body[data-park="london-winter-wonderland-2026"] :is(.sheet,.londonOfferDialog,#londonOffers) :is(button,input,select,a,summary):focus-visible,
-#archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] :is(button,a):focus-visible {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(.sheet,.londonOfferDialog,#londonOffers) :is(button,input,select,a,summary):focus-visible,
+#archiveDetailSheet:is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) :is(button,a):focus-visible {
   outline: 2px solid #d5f2ff;
   outline-offset: 3px;
 }
-body[data-park="london-winter-wonderland-2026"] :is(#logView > .sectionHead,#archiveView > .archiveIntro) {
+body:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) :is(#logView > .sectionHead,#archiveView > .archiveIntro) {
   background:
     linear-gradient(95deg,#071b2eec,#132940c9 52%,#24203d60),
     var(--park-hero-image,none) center 44% / cover no-repeat,
     #142a42;
   border-color: #c3a97bc9;
 }
-:is(#log .logItem,#parkArchiveList .archiveDayCard,#allDaysList .archiveDayCard)[data-protocol-park="london-winter-wonderland-2026"] {
+:is(#log .logItem,#parkArchiveList .archiveDayCard,#allDaysList .archiveDayCard):is([data-protocol-park="london-winter-wonderland-2026"],[data-protocol-park="cranger-weihnachtszauber-2026"]) {
   border-color: #c3a97bb0;
   background-color: #10233a;
 }
@@ -163,4 +164,24 @@ body[data-park="london-winter-wonderland-2026"] .londonOfferDialog h3 {
 /* When opened from another park's global archive, don't inherit that park's hero. */
 body:not([data-park="london-winter-wonderland-2026"]) #archiveDetailSheet[data-protocol-park="london-winter-wonderland-2026"] {
   --park-hero-image: none;
+}
+
+body:not([data-park="cranger-weihnachtszauber-2026"]) #archiveDetailSheet[data-protocol-park="cranger-weihnachtszauber-2026"] {
+  --park-hero-image: none;
+}
+body[data-park="cranger-weihnachtszauber-2026"] #recapSheet .fairReceipt,
+#archiveDetailSheet[data-protocol-park="cranger-weihnachtszauber-2026"] .fairReceipt {
+  background: #e8f4fc;
+  box-shadow: 0 0 0 1px #e4c990, 0 13px 32px #0006;
+}
+body[data-park="cranger-weihnachtszauber-2026"] #recapSheet .fairReceipt::before,
+body[data-park="cranger-weihnachtszauber-2026"] #recapSheet .fairReceipt::after,
+#archiveDetailSheet[data-protocol-park="cranger-weihnachtszauber-2026"] .fairReceipt::before,
+#archiveDetailSheet[data-protocol-park="cranger-weihnachtszauber-2026"] .fairReceipt::after {
+  background-image: linear-gradient(135deg,transparent 5px,#e8f4fc 0);
+}
+@media (max-width: 370px) {
+  #rideSheet:is([data-park="london-winter-wonderland-2026"],[data-park="cranger-weihnachtszauber-2026"]) .rideFactGrid {
+    grid-template-columns: minmax(0,1fr);
+  }
 }

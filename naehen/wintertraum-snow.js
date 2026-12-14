@@ -1,4 +1,4 @@
-/* NÄHEN seasonal snow — shared Wintertraum, Movie Park Hollywood Christmas and London.
+/* NÄHEN seasonal snow — shared Wintertraum, Movie Park Hollywood Christmas, London and Crange.
    Six prerendered soft flakes on one noninteractive canvas. Per-park preferences,
    reduced-motion support and modal pause/resume. */
 (() => {
@@ -10,15 +10,20 @@
   if (!canvas || !button || !app) return;
 
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const londonPark = "london-winter-wonderland-2026";
-  const londonArchiveOpen = () => !!document.querySelector(
-    '#archiveDetailSheet.show[data-protocol-park="london-winter-wonderland-2026"]');
-  const londonWinterVisible = () => londonArchiveOpen() ||
-    document.body.dataset.park === londonPark && document.body.dataset.season === "london-winter" &&
-    !document.querySelector('#archiveDetailSheet.show:not([data-protocol-park="london-winter-wonderland-2026"])');
-  const parkSaveKey = () => londonWinterVisible() ? "naehen:london-winter-wonderland:snowfall" :
-    document.body.dataset.park === "movie-park-germany"
-    ? "naehen:movie-christmas:snowfall" : "naehen:wintertraum:snowfall";
+  const fairSnowVenues = {
+    "london-winter-wonderland-2026": { id: "london", season: "london-winter", key: "naehen:london-winter-wonderland:snowfall" },
+    "cranger-weihnachtszauber-2026": { id: "crange", season: "crange-winter", key: "naehen:cranger-weihnachtszauber:snowfall" }
+  };
+  const openArchive = () => document.querySelector("#archiveDetailSheet.show");
+  const visibleWinterFair = () => {
+    const archive = openArchive();
+    if (archive) return fairSnowVenues[archive.dataset.protocolPark] || null;
+    const venue = fairSnowVenues[document.body.dataset.park];
+    return venue?.season === document.body.dataset.season ? venue : null;
+  };
+  const parkSaveKey = () => visibleWinterFair()?.key ||
+    (document.body.dataset.park === "movie-park-germany"
+      ? "naehen:movie-christmas:snowfall" : "naehen:wintertraum:snowfall");
   let currentSaveKey = parkSaveKey();
   let enabled = true;
   try { enabled = localStorage.getItem(currentSaveKey) !== "off"; } catch (_) {}
@@ -44,9 +49,9 @@
     document.body.dataset.park === "movie-park-germany" &&
     document.body.dataset.season === "hollywood-christmas";
   const winterParkVisible = () =>
-    (!app.classList.contains("hidden") || londonArchiveOpen()) && (
+    (!app.classList.contains("hidden") || (openArchive() && visibleWinterFair())) && (
       (document.body.dataset.park === "phantasialand" &&
-       document.body.dataset.season === "wintertraum") || movieChristmasVisible() || londonWinterVisible()
+       document.body.dataset.season === "wintertraum") || movieChristmasVisible() || visibleWinterFair()
     );
 
   const winterDetailOpen = () =>
@@ -55,7 +60,7 @@
       '#recapSheet.show[data-wintertraum="true"], ' +
       '#archiveDetailSheet.show[data-wintertraum="true"]'
     ) || (movieChristmasVisible() &&
-      !!document.querySelector('#recapSheet.show,#archiveDetailSheet.show')) || (londonWinterVisible() &&
+      !!document.querySelector('#recapSheet.show,#archiveDetailSheet.show')) || (visibleWinterFair() &&
       !!document.querySelector('#queueSheet.show,#recapSheet.show,#archiveDetailSheet.show'));
 
   // Seasonal ride/details remain snowy; unrelated account/login/settings sheets
@@ -65,13 +70,13 @@
     const sheets = Array.from(document.querySelectorAll(".sheet.show"));
     const blockingSheet = sheets.some(sheet => {
       if (sheet.id === "rideSheet") return false;
-      if (sheet.id === "queueSheet" && londonWinterVisible()) return false;
+      if (sheet.id === "queueSheet" && visibleWinterFair()) return false;
       if (sheet.id === "nightPlannerSheet") return !(
         document.body.dataset.park === "phantasialand" &&
         document.body.dataset.season === "wintertraum");
       if (sheet.id === "recapSheet" || sheet.id === "archiveDetailSheet")
         return !(
-          (sheet.dataset.wintertraum === "true") || movieChristmasVisible() || londonWinterVisible()
+          (sheet.dataset.wintertraum === "true") || movieChristmasVisible() || visibleWinterFair()
         );
       return true;
     });
@@ -252,9 +257,10 @@
       catch (_) { enabled = true; }
     }
     const visible = winterParkVisible();
-    if (londonWinterVisible()) {
-      canvas.dataset.snowVenue = "london";
-      button.dataset.snowVenue = "london";
+    const winterFair = visibleWinterFair();
+    if (winterFair) {
+      canvas.dataset.snowVenue = winterFair.id;
+      button.dataset.snowVenue = winterFair.id;
     } else {
       delete canvas.dataset.snowVenue;
       delete button.dataset.snowVenue;

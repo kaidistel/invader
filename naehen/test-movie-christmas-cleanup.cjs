@@ -123,8 +123,8 @@ assert.ok(snowCss.includes('body[data-park="movie-park-germany"][data-season="ho
  snowCss.includes('body[data-park="phantasialand"][data-season="wintertraum"]'),
  "Snow CSS must style both winter parks without leaking to other parks");
 assert.ok(sw.includes("naehen-v" + html.match(/app\.js\?v=(\d+)/)?.[1]) &&
- html.includes('wintertraum-snow.js?v=208') &&
- html.includes('wintertraum-snow.css?v=208') &&
+ html.includes('wintertraum-snow.js?v=209') &&
+ html.includes('wintertraum-snow.css?v=209') &&
  html.includes('movie-christmas.css?v=200'),
  "New snow design must be delivered through versioned PWA assets");
 console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, versioned PWA");

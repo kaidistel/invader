@@ -1,9 +1,7 @@
 (() => {
   "use strict";
-  // Cranger Weihnachtszauber 2026. Stand: 12.10.2026.
-  // 15 Attraktionen stehen auf der aktuellen (nicht abschließend bestätigten) Veranstalter-Liste.
-  // Plus 2026 bestätigte Wichtelfabrik (Remmi Demmi) von Wilhelm, Quelle AufCrange.
-  // Keine live Wartezeiten / keine Karte / keine übernommenen Fahrpreise.
+  // Cranger Weihnachtszauber 2026. Beschickung abgeglichen am 14.12.2026.
+  // Frühere Attraktions-IDs behalten ihre Anzeige-Metadaten für das Archiv.
   const rides=[
   {
     "id": "crange-weihnacht26-wichtelfabrik",
@@ -25,7 +23,7 @@
   {
     "id": "crange-weihnacht26-rentier-express",
     "name": "Rentier-Express",
-    "operator": "",
+    "operator": "Küchenmeister",
     "zone": "Winterliche Abenteuer",
     "type": "Familien-Eisenbahn",
     "description": "Die kleine Weihnachtsbahn rollt vorbei an Schneemännern, Eisbären und Elfen durch die liebevoll gestaltete Märchenwald-Landschaft.",
@@ -33,15 +31,16 @@
     "imageCredit": "Cranger Weihnachtszauber · Rentier-Express im Märchenwald",
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
     "imageFallbackUrls": [],
-    "operatorFull": "",
+    "operatorFull": "Küchenmeister",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+    "confirmed2026": true
   },
   {
     "id": "crange-weihnacht26-alt-wiener-pferdekarussell",
     "name": "Alt Wiener Pferdekarussell",
-    "operator": "",
+    "operator": "Schäfer",
     "zone": "Weihnachtsklassiker",
     "type": "Historisches Pferdekarussell",
     "capacity": "40 Pferde",
@@ -50,15 +49,16 @@
     "imageCredit": "Cranger Weihnachtszauber · Alt Wiener Pferdekarussell",
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
     "imageFallbackUrls": [],
-    "operatorFull": "",
+    "operatorFull": "Schäfer",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+    "confirmed2026": true
   },
   {
     "id": "crange-weihnacht26-kinderparadies",
     "name": "Kinderparadies",
-    "operator": "",
+    "operator": "Küchenmeister",
     "zone": "Für Kinder",
     "type": "Kinderkarussell",
     "description": "Einsteigen in Feuerwehrauto, Traktor oder Flieger: farbenfroher Karussellspaß für die jüngsten Weihnachtsfans.",
@@ -66,10 +66,11 @@
     "imageCredit": "Cranger Weihnachtszauber · Kinderparadies",
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
     "imageFallbackUrls": [],
-    "operatorFull": "",
+    "operatorFull": "Küchenmeister",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+    "confirmed2026": true
   },
   {
     "id": "crange-weihnacht26-autoscooter",
@@ -104,40 +105,6 @@
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
     "imageFallbackUrls": [],
     "operatorFull": "Vermolen",
-    "priceEuro": null,
-    "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
-  },
-  {
-    "id": "crange-weihnacht26-white-wheel",
-    "name": "White Wheel",
-    "operator": "Küchenmeister",
-    "operatorVerifiedPriorYear": true,
-    "zone": "Aussicht & Winterlicht",
-    "type": "Event-Riesenrad",
-    "capacity": "24 geschlossene Gondeln · eine barrierefreie Gondel",
-    "description": "Das moderne White Wheel eröffnet einen Panoramablick über das winterliche Crange. Mit geschlossenen Gondeln und großem LED-Display im Radzentrum.",
-    "imageUrl": "https://cranger-weihnachtszauber.de/wp-content/uploads/2022/09/CrangerWeihnachtszauber-Attraktion-WhiteWheel-426x284-1.jpg",
-    "imageCredit": "Cranger Weihnachtszauber · White Wheel von Küchenmeister",
-    "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
-    "imageFallbackUrls": [],
-    "operatorFull": "Küchenmeister",
-    "priceEuro": null,
-    "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
-  },
-  {
-    "id": "crange-weihnacht26-spuk",
-    "name": "Spuk",
-    "operator": "",
-    "zone": "Grusel & Abenteuer",
-    "type": "Geistercoaster / Geisterbahn",
-    "description": "Der zweistöckige Geistercoaster schickt drehende Gondeln durch dunkle Szenen und schaurige Effekte – so präsentiert ihn die Veranstalterseite.",
-    "imageUrl": "https://cranger-weihnachtszauber.de/wp-content/uploads/2024/09/CrangerWeihnachtszauber-Spuk-Geistercoaster-428x284-1.jpg",
-    "imageCredit": "Cranger Weihnachtszauber · Spuk-Geistercoaster, Archivaufnahme",
-    "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
-    "imageFallbackUrls": [],
-    "operatorFull": "",
     "priceEuro": null,
     "new2026": false,
     "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
@@ -183,7 +150,6 @@
     "id": "crange-weihnacht26-konga",
     "name": "KONGA",
     "operator": "Küchenmeister",
-    "operatorVerifiedPriorYear": true,
     "zone": "Adrenalin",
     "type": "XXL-Großschaukel",
     "dimensions": "bis 45 m Höhe",
@@ -195,7 +161,8 @@
     "operatorFull": "Küchenmeister",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
+    "confirmed2026": true
   },
   {
     "id": "crange-weihnacht26-der-polyp",
@@ -210,30 +177,6 @@
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
     "imageFallbackUrls": [],
     "operatorFull": "Dreßen",
-    "priceEuro": null,
-    "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
-  },
-  {
-    "id": "crange-weihnacht26-space-x",
-    "name": "Space X",
-    "operator": "Marquis",
-    "operatorVerifiedPriorYear": true,
-    "zone": "Adrenalin",
-    "type": "Fabbri Booster / Propeller",
-    "manufacturer": "Fabbri",
-    "year": 2025,
-    "dimensions": "bis 45 m Höhe",
-    "capacity": "8 Personen",
-    "rideIndexUrl": "https://ride-index.de/2025/09/26/space-x/",
-    "description": "Der futuristische Fabbri-Propeller von Gilbert Marquis jun. dreht zwei Gondeln hoch über den Winterlichtern – volle Geschwindigkeit und Überschläge.",
-    "imageUrl": "https://ride-index.de/wp-content/uploads/2025/09/SPACEX_MarquisbyHM2025-1.jpg",
-    "imageCredit": "Ride-Index · Space X von Gilbert Marquis jun. (2025)",
-    "imageSourceUrl": "https://ride-index.de/2025/09/26/space-x/",
-    "imageFallbackUrls": [
-      "https://cranger-weihnachtszauber.de/wp-content/uploads/2025/10/CrangerWeihnachtszauber-AttraktionSpaceX2-426x568-1.jpg"
-    ],
-    "operatorFull": "Marquis",
     "priceEuro": null,
     "new2026": false,
     "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
@@ -256,37 +199,72 @@
     "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
   },
   {
-    "id": "crange-weihnacht26-happy-slide",
-    "name": "Happy Slide",
-    "operator": "",
-    "zone": "Winterliche Abenteuer",
-    "type": "Sechsbahn-Wellenrutsche",
-    "dimensions": "18 m hoch · 40 m lang",
-    "description": "Wettrutschen auf sechs Wellenbahnen: Auf Matten geht es hinunter durch den Weihnachtsmarkt-Trubel.",
-    "imageUrl": "https://cranger-weihnachtszauber.de/wp-content/uploads/2024/11/CrangerWeihnachtszauber-HappySlide-428x284-1.jpg",
-    "imageCredit": "Cranger Weihnachtszauber · Happy Slide",
-    "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
+    "id": "crange-weihnacht26-geister-villa",
+    "name": "Geister Villa",
+    "operator": "Molengraft-Sipkema",
+    "operatorFull": "Molengraft-Sipkema",
+    "confirmed2026": true,
+    "zone": "Grusel & Abenteuer",
+    "type": "Geisterbahn",
+    "description": "Dunkle Kulissen und Schreckmomente in der Geisterbahn von Molengraft-Sipkema.",
+    "imageUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/geistervilla1.jpg",
+    "imageCredit": "AufCrange · Geister Villa",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
     "imageFallbackUrls": [],
-    "operatorFull": "",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
   },
   {
-    "id": "crange-weihnacht26-brunos-freche-farm",
-    "name": "Brunos freche Farm",
-    "operator": "",
-    "zone": "Für Kinder",
-    "type": "Kinder-Fahrschleife",
-    "description": "Eine eigene Runde auf bunten Traktoren: Brunos freche Farm führt kleine Landwirte vorbei an niedlichen Bauernhoftieren.",
-    "imageUrl": "https://cranger-weihnachtszauber.de/wp-content/uploads/2025/10/CrangerWeihnachtszauber-AttraktionBrunosFrecheFarm2-426x568-1.jpg",
-    "imageCredit": "Cranger Weihnachtszauber · Brunos freche Farm",
-    "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/",
+    "id": "crange-weihnacht26-international-wheel",
+    "name": "International Wheel",
+    "operator": "Küchenmeister",
+    "operatorFull": "Küchenmeister",
+    "confirmed2026": true,
+    "zone": "Aussicht & Winterlicht",
+    "type": "Riesenrad",
+    "description": "Das Riesenrad bietet einen Blick über den weihnachtlich beleuchteten Kirmesplatz.",
+    "imageUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/weihnachtszauber-riesenrad.jpg",
+    "imageCredit": "AufCrange · International Wheel",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
     "imageFallbackUrls": [],
-    "operatorFull": "",
     "priceEuro": null,
     "new2026": false,
-    "sourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
+  },
+  {
+    "id": "crange-weihnacht26-happy-traveller",
+    "name": "Happy Traveller",
+    "operator": "Wolter",
+    "operatorFull": "Wolter",
+    "confirmed2026": true,
+    "zone": "Weihnachtsklassiker",
+    "type": "Rundfahrgeschäft",
+    "description": "Musik und Lichter begleiten die Fahrt im Rundfahrgeschäft von Wolter.",
+    "imageUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/happy-traveller.jpg",
+    "imageCredit": "AufCrange · Happy Traveller",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+    "imageFallbackUrls": [],
+    "priceEuro": null,
+    "new2026": false,
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
+  },
+  {
+    "id": "crange-weihnacht26-zauber-der-phantasie",
+    "name": "Zauber der Phantasie",
+    "operator": "Schaak",
+    "operatorFull": "Schaak",
+    "confirmed2026": true,
+    "zone": "Winterliche Abenteuer",
+    "type": "Laufgeschäft",
+    "description": "Begehbare Attraktion von Schaak im Christmas Circus.",
+    "imageUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/zauber-der-phantasie.jpg",
+    "imageCredit": "AufCrange · Zauber der Phantasie",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+    "imageFallbackUrls": [],
+    "priceEuro": null,
+    "new2026": false,
+    "sourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
   }
 ];
   const worlds={
@@ -401,6 +379,34 @@
     "artUrl": "https://cranger-weihnachtszauber.de/wp-content/uploads/2025/10/CrangerWeihnachtszauber-AttraktionBrunosFrecheFarm2-426x568-1.jpg",
     "imageCredit": "Cranger Weihnachtszauber · Brunos freche Farm",
     "imageSourceUrl": "https://cranger-weihnachtszauber.de/attraktionen/"
+  },
+  "crange-weihnacht26-geister-villa": {
+    "label": "GEISTER VILLA · MOLENGRAFT-SIPKEMA",
+    "line": "Dunkle Kulissen und Schreckmomente in der Geisterbahn von Molengraft-Sipkema.",
+    "artUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/geistervilla1.jpg",
+    "imageCredit": "AufCrange · Geister Villa",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
+  },
+  "crange-weihnacht26-international-wheel": {
+    "label": "INTERNATIONAL WHEEL · KÜCHENMEISTER",
+    "line": "Das Riesenrad bietet einen Blick über den weihnachtlich beleuchteten Kirmesplatz.",
+    "artUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/weihnachtszauber-riesenrad.jpg",
+    "imageCredit": "AufCrange · International Wheel",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
+  },
+  "crange-weihnacht26-happy-traveller": {
+    "label": "HAPPY TRAVELLER · WOLTER",
+    "line": "Musik und Lichter begleiten die Fahrt im Rundfahrgeschäft von Wolter.",
+    "artUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/happy-traveller.jpg",
+    "imageCredit": "AufCrange · Happy Traveller",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
+  },
+  "crange-weihnacht26-zauber-der-phantasie": {
+    "label": "ZAUBER DER PHANTASIE · SCHAAK",
+    "line": "Begehbare Attraktion von Schaak im Christmas Circus.",
+    "artUrl": "https://www.aufcrange.de/images/weihnachtszauber2026/fahrgeschaefte/zauber-der-phantasie.jpg",
+    "imageCredit": "AufCrange · Zauber der Phantasie",
+    "imageSourceUrl": "https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html"
   }
 };
   const fonts={
@@ -467,6 +473,22 @@
   "crange-weihnacht26-brunos-freche-farm": {
     "fontFamily": "'DM Serif Display',serif",
     "theme": "crange26-brunos-freche-farm"
+  },
+  "crange-weihnacht26-geister-villa": {
+    "fontFamily": "'Creepster',serif",
+    "theme": "crange26-geister-villa"
+  },
+  "crange-weihnacht26-international-wheel": {
+    "fontFamily": "'Poiret One',serif",
+    "theme": "crange26-international-wheel"
+  },
+  "crange-weihnacht26-happy-traveller": {
+    "fontFamily": "'Righteous',serif",
+    "theme": "crange26-happy-traveller"
+  },
+  "crange-weihnacht26-zauber-der-phantasie": {
+    "fontFamily": "'Berkshire Swash',serif",
+    "theme": "crange26-zauber-der-phantasie"
   }
 };
   const aliases={
@@ -491,7 +513,11 @@
   "rentierflug": "crange-weihnacht26-rentier-flug",
   "flying santa": "crange-weihnacht26-rentier-flug",
   "remmi demmi": "crange-weihnacht26-wichtelfabrik",
-  "der polyp dreßen": "crange-weihnacht26-der-polyp"
+  "der polyp dreßen": "crange-weihnacht26-der-polyp",
+  "geister villa": "crange-weihnacht26-geister-villa",
+  "international wheel": "crange-weihnacht26-international-wheel",
+  "happy traveller": "crange-weihnacht26-happy-traveller",
+  "zauber der phantasie": "crange-weihnacht26-zauber-der-phantasie"
 };
   const rideConfig={
   "crange-weihnacht26-wichtelfabrik": {
@@ -541,6 +567,18 @@
   },
   "crange-weihnacht26-brunos-freche-farm": {
     "singleRider": false
+  },
+  "crange-weihnacht26-geister-villa": {
+    "singleRider": false
+  },
+  "crange-weihnacht26-international-wheel": {
+    "singleRider": false
+  },
+  "crange-weihnacht26-happy-traveller": {
+    "singleRider": false
+  },
+  "crange-weihnacht26-zauber-der-phantasie": {
+    "singleRider": false
   }
 };
   window.NAEHEN_CRANGER_WEIHNACHTSZAUBER_2026={
@@ -554,23 +592,26 @@
       closedDates:["2026-12-24","2026-12-25"],
       officialUrl:"https://cranger-weihnachtszauber.de/",
       dateSourceUrl:"https://cranger-weihnachtszauber.de/",
-      lineupSourceUrl:"https://cranger-weihnachtszauber.de/attraktionen/",
-      additionalLineupSourceUrl:"https://www.aufcrange.de/component/tags/tag/353-weihnachtskirmes.html",
+      lineupSourceUrl:"https://www.aufcrange.de/cranger-weihnachtszauber/cranger-weihnachtszauber-2026/cranger-weihnachtszauber-2026-fahrgeschaefte.html",
+      additionalLineupSourceUrl:"https://funfair-entertainment.de/news/cranger-weihnachtszauber-2026-beschickung-fahrgeschaefte-eintritt-feuerwerk-rundgang",
       liveDataUrl:null,liveWaits:false,supportsPostedWait:false,
       sortMode:"configured",
       fairZones:["Adrenalin","Achterbahnen","Grusel & Abenteuer","Winterliche Abenteuer","Weihnachtsklassiker","Aussicht & Winterlicht","Für Kinder"],
       receiptTitle:"CRANGER WEIHNACHTSZAUBER 2026",
       receiptLocation:"HERNE · CRANGER KIRMESPLATZ",
+      heroImage:"https://cranger-weihnachtszauber.de/wp-content/uploads/2022/03/hero-anfahrt-1024x478-1.jpg",
+      heroImageCredit:"Cranger Weihnachtszauber · Archivaufnahme",
+      heroImageSourceUrl:"https://cranger-weihnachtszauber.de/presse/",
       cardImage:"https://dev.derwesten.de/wp-content/uploads/sites/8/2022/05/Cranger-Weihnachtszauber-1.jpg",
       cardImageFallback:"https://www.24rhein.de/assets/images/33/291/33291466-ausblick-auf-den-cranger-weihnachtszauber-mit-riesenrad-und-weihnachstbaum-28MH.jpg",
       cardImageCredit:"DerWesten · Eingang Cranger Weihnachtszauber (Archivfoto)",
       cardImageSourceUrl:"https://dev.derwesten.de/region/cranger-weihnachtszauber-corona-regeln-herne-maskenpflicht-2g-id233952567.html",
-      cardCopy:"19. November – 30. Dezember · 16 vorläufig erfasste Attraktionen · 24./25. Dezember geschlossen",
+      cardCopy:"19. November – 30. Dezember · 15 erfasste Attraktionen · 24./25. Dezember geschlossen",
       noLiveLabel:"WEIHNACHTSKIRMES · KEINE LIVE-WARTEZEITEN",
       noLiveMessage:"Der Cranger Weihnachtszauber veröffentlicht keine Echtzeit-Wartezeiten. NÄHEN misst deine persönliche Queue.",
       noLiveAlarmMessage:"Keine Wartezeit-Alarme ohne öffentlichen Live-Feed.",
-      disclaimer:"Unabhängige Fan-Übersicht, keine offizielle App. Vorläufiger Datenstand 12.10.2026: 15 Attraktionen werden aktuell auf der Veranstalterseite aufgeführt, dazu die für 2026 namentlich angekündigte Wichtelfabrik von Wilhelm. Die AufCrange-Vorab-Beschickung weicht teilweise ab (etwa Geister Villa statt Spuk). Alle Einträge und Schausteller ohne ausdrückliche 2026-Bestätigung bleiben vorläufig; einige Fotos zeigen ältere Aufnahmen derselben Anlagen. Die frühere große Weihnachtsbaum-Ausschankanlage entfällt 2026; Archivbilder geben nicht den endgültigen Aufbau wieder. 24. und 25. Dezember geschlossen. Fahrpreise werden nur je Fahrt manuell erfasst.",
-      eventNotice:"2026-VORABLISTE · Änderungen möglich | Ruhetage 24. & 25. Dezember"
+      disclaimer:"Unabhängige Fan-Übersicht, keine offizielle App. Beschickung abgeglichen am 14.12.2026; kurzfristige Änderungen sind möglich. Einige Bilder sind Archivaufnahmen derselben Fahrgeschäfte. Am 24. und 25. Dezember geschlossen. Fahrpreise werden je Fahrt manuell erfasst.",
+      eventNotice:"BESCHICKUNG 2026 · Änderungen möglich | Ruhetage 24. & 25. Dezember"
     },
     rides,worlds,fonts,aliases,rideConfig,exclusions:{ids:[],namePatterns:[]}
   };

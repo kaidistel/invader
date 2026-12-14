@@ -1187,6 +1187,7 @@
     else if (parkSlug === "europa-park" && EUROPA_HALLOWINTER_ACTIVE) document.body.dataset.season = "hallowinter";
     else if (parkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_ACTIVE) document.body.dataset.season = "hollywood-christmas";
     else if (parkSlug === "london-winter-wonderland-2026") document.body.dataset.season = "london-winter";
+    else if (parkSlug === "cranger-weihnachtszauber-2026") document.body.dataset.season = "crange-winter";
     else delete document.body.dataset.season;
     const christmasSection = $("#movieChristmasSection");
     if (christmasSection) christmasSection.hidden = !(parkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_ACTIVE);
@@ -3105,6 +3106,7 @@
   function protocolSeasonForDay(day, parkSlug) {
     if (isWintertraumDay(day, parkSlug)) return "wintertraum";
     if (parkSlug === "london-winter-wonderland-2026") return "london-winter";
+    if (parkSlug === "cranger-weihnachtszauber-2026") return "crange-winter";
     if (parkSlug !== "europa-park" && parkSlug !== "movie-park-germany") return "";
     const date = new Date(day?.started_at || day?.startedAt || "");
     if (!Number.isFinite(date.getTime())) return "";
