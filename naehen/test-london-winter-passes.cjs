@@ -30,9 +30,9 @@ assert.equal(result.count,2); assert.equal(result.tickets,1); assert.equal(resul
 assert.equal(result.total.toFixed(2),"43.38");
 assert.match(src, /!String\(session.ticketComboRole \|\| ""\).startsWith\("offer-"\)/);
 assert.match(src, /"offer-ride","offer-credit"\].includes\(s.ticketComboRole\)/);
-assert.match(read("sw.js"), /london-winter-passes\.js\?v=207/);
-assert.match(read("index.html"), /london-winter\.css\?v=207/);
-assert.match(read("sw.js"), /london-winter\.css\?v=207/);
-assert.match(read("london-winter.css"), /prefers-reduced-motion: reduce/);
+assert.match(read("sw.js"), /london-winter-passes\.js\?v=208/);
+assert.match(read("index.html"), /london-winter\.css\?v=208/);
+assert.match(read("sw.js"), /london-winter\.css\?v=208/);
+assert.match(read("wintertraum-snow.css"), /prefers-reduced-motion:reduce/);
 assert.match(ctx.window.NAEHEN_LONDON_WINTER_WONDERLAND_2026.park.heroImage, /^https:\/\/www\.visitlondon\.com\//);
 console.log("PASS London offers: ride coverage, day/one-use limits, credit fallback and separate paid-ticket totals.");

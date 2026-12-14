@@ -1,4 +1,4 @@
-/* NÄHEN seasonal snow — shared Wintertraum and Movie Park Hollywood Christmas.
+/* NÄHEN seasonal snow — shared Wintertraum, Movie Park Hollywood Christmas and London.
    Six prerendered soft flakes on one noninteractive canvas. Per-park preferences,
    reduced-motion support and modal pause/resume. */
 (() => {
@@ -10,7 +10,14 @@
   if (!canvas || !button || !app) return;
 
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const parkSaveKey = () => document.body.dataset.park === "movie-park-germany"
+  const londonPark = "london-winter-wonderland-2026";
+  const londonArchiveOpen = () => !!document.querySelector(
+    '#archiveDetailSheet.show[data-protocol-park="london-winter-wonderland-2026"]');
+  const londonWinterVisible = () => londonArchiveOpen() ||
+    document.body.dataset.park === londonPark && document.body.dataset.season === "london-winter" &&
+    !document.querySelector('#archiveDetailSheet.show:not([data-protocol-park="london-winter-wonderland-2026"])');
+  const parkSaveKey = () => londonWinterVisible() ? "naehen:london-winter-wonderland:snowfall" :
+    document.body.dataset.park === "movie-park-germany"
     ? "naehen:movie-christmas:snowfall" : "naehen:wintertraum:snowfall";
   let currentSaveKey = parkSaveKey();
   let enabled = true;
@@ -37,9 +44,9 @@
     document.body.dataset.park === "movie-park-germany" &&
     document.body.dataset.season === "hollywood-christmas";
   const winterParkVisible = () =>
-    !app.classList.contains("hidden") && (
+    (!app.classList.contains("hidden") || londonArchiveOpen()) && (
       (document.body.dataset.park === "phantasialand" &&
-       document.body.dataset.season === "wintertraum") || movieChristmasVisible()
+       document.body.dataset.season === "wintertraum") || movieChristmasVisible() || londonWinterVisible()
     );
 
   const winterDetailOpen = () =>
@@ -48,7 +55,8 @@
       '#recapSheet.show[data-wintertraum="true"], ' +
       '#archiveDetailSheet.show[data-wintertraum="true"]'
     ) || (movieChristmasVisible() &&
-      !!document.querySelector('#recapSheet.show,#archiveDetailSheet.show'));
+      !!document.querySelector('#recapSheet.show,#archiveDetailSheet.show')) || (londonWinterVisible() &&
+      !!document.querySelector('#queueSheet.show,#recapSheet.show,#archiveDetailSheet.show'));
 
   // Seasonal ride/details remain snowy; unrelated account/login/settings sheets
   // pause the animation to keep interaction crisp and avoid wasted work.
@@ -57,12 +65,13 @@
     const sheets = Array.from(document.querySelectorAll(".sheet.show"));
     const blockingSheet = sheets.some(sheet => {
       if (sheet.id === "rideSheet") return false;
+      if (sheet.id === "queueSheet" && londonWinterVisible()) return false;
       if (sheet.id === "nightPlannerSheet") return !(
         document.body.dataset.park === "phantasialand" &&
         document.body.dataset.season === "wintertraum");
       if (sheet.id === "recapSheet" || sheet.id === "archiveDetailSheet")
         return !(
-          (sheet.dataset.wintertraum === "true") || movieChristmasVisible()
+          (sheet.dataset.wintertraum === "true") || movieChristmasVisible() || londonWinterVisible()
         );
       return true;
     });
@@ -243,6 +252,13 @@
       catch (_) { enabled = true; }
     }
     const visible = winterParkVisible();
+    if (londonWinterVisible()) {
+      canvas.dataset.snowVenue = "london";
+      button.dataset.snowVenue = "london";
+    } else {
+      delete canvas.dataset.snowVenue;
+      delete button.dataset.snowVenue;
+    }
     // Elevate the existing noninteractive snow layer above the winter sheet.
     // The canvas returns to its normal position on closing the detail.
     if (winterDetailOpen() && !modalBlocksSnow()) {
@@ -289,7 +305,7 @@
   observer.observe(document.body, { attributes: true, attributeFilter: ["data-park", "data-season", "class"] });
   observer.observe(app, { attributes: true, attributeFilter: ["class"] });
   document.querySelectorAll(".sheet,.gate,.auth").forEach(
-    el => observer.observe(el, { attributes: true, attributeFilter: ["class"] })
+    el => observer.observe(el, { attributes: true, attributeFilter: ["class", "data-protocol-park"] })
   );
 
   window.NAEHEN_WINTER_SNOW = Object.freeze({

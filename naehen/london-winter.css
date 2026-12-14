@@ -37,33 +37,3 @@ body[data-park="london-winter-wonderland-2026"] .btn.primary {
   color: #202233;
 }
 body[data-park="london-winter-wonderland-2026"] .publicFairInfo a { color: #d3ebff; }
-body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::before,
-body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
-  content: "";
-  position: absolute;
-  inset: -120px 0 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 12px 25px,#e6f5ffbf 0 1.1px,transparent 1.9px),
-    radial-gradient(circle at 56px 66px,#ffffffbc 0 .7px,transparent 1.6px),
-    radial-gradient(circle at 100px 104px,#e6f5ffcf 0 1.2px,transparent 2.2px);
-  background-size: 143px 120px;
-  opacity: .46;
-  animation: london-winter-snow 14s linear infinite;
-}
-body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
-  background-position: 76px 44px;
-  opacity: .25;
-  animation-duration: 22s;
-  animation-delay: -12s;
-}
-@keyframes london-winter-snow {
-  to { transform: translateY(120px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::before,
-  body[data-park="london-winter-wonderland-2026"] .parkAtmosphere::after {
-    animation: none;
-    display: none;
-  }
-}

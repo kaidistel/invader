@@ -53,7 +53,7 @@ const canvas={hidden:true,dataset:{},width:0,height:0,
   getContext:()=>({clearRect(){},setTransform(){}})};
 const appEl={classList:{contains:()=>false}};
 const handlers={};
-const button={hidden:true,disabled:false,title:"",
+const button={hidden:true,disabled:false,title:"",dataset:{},
   setAttribute(name,val){this[name]=val},
   addEventListener(name,fn){handlers[name]=fn}};
 const motion={matches:false,addEventListener(name,fn){handlers.motion=fn}};
@@ -105,6 +105,15 @@ assert.equal(engine.getState().running,false,
  "Reduced-motion preference must stop the animation");
 assert.equal(button.disabled,true,"Reduced-motion setting is reflected in control");
 motion.matches=false;handlers.motion();
+body.dataset.park="london-winter-wonderland-2026";body.dataset.season="london-winter";
+engine.refresh();
+assert.equal(engine.getState().running,true,"London uses the same canvas engine");
+assert.equal(canvas.dataset.snowVenue,"london");
+handlers.click();
+assert.equal(storage.get("naehen:london-winter-wonderland:snowfall"),"off");
+body.dataset.park="phantasialand";body.dataset.season="wintertraum";
+engine.refresh();
+assert.equal(engine.getState().running,true,"London toggle does not disable Phantasialand snowfall");
 body.dataset.park="europa-park";body.dataset.season="hallowinter";
 engine.refresh();
 assert.equal(canvas.hidden,true,"Snow must not appear in Europa-Park");
@@ -114,11 +123,11 @@ assert.ok(snowCss.includes('body[data-park="movie-park-germany"][data-season="ho
  snowCss.includes('body[data-park="phantasialand"][data-season="wintertraum"]'),
  "Snow CSS must style both winter parks without leaking to other parks");
 assert.ok(sw.includes("naehen-v" + html.match(/app\.js\?v=(\d+)/)?.[1]) &&
- html.includes('wintertraum-snow.js?v=191') &&
- html.includes('wintertraum-snow.css?v=191') &&
+ html.includes('wintertraum-snow.js?v=208') &&
+ html.includes('wintertraum-snow.css?v=208') &&
  html.includes('movie-christmas.css?v=200'),
  "New snow design must be delivered through versioned PWA assets");
-console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, PWA v191");
+console.log("PASS Movie Park Christmas cleanup: snowfall toggles, separate preferences, reduced motion, Halloween maze filter, compact show rail, versioned PWA");
 
 // Both parks use the existing show-session storage without polluting rides.
 const isolate=(from,to)=>{

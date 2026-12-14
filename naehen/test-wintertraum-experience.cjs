@@ -81,7 +81,7 @@ assert.ok(app.includes("function winterRecapHtml")&&app.includes("wtRecapTimelin
 assert.ok(app.includes("recapSheet.dataset.wintertraum")&&app.includes("archiveSheet.dataset.wintertraum"),"Recap and archive must set style marker");
 assert.ok(snow.includes('#recapSheet.show[data-wintertraum="true"]')&&snow.includes('#archiveDetailSheet.show[data-wintertraum="true"]'),"Snow should continue in seasonal recap and archive");
 assert.ok(html.includes('id="winterSnowCanvas"')&&html.includes('id="winterSnowToggle"'),"Snow controls must exist");
-assert.ok(html.includes('wintertraum-snow.js?v=191')&&html.includes('wintertraum-snow.css?v=191'),"Snow feature must be versioned");
+assert.ok(html.includes('wintertraum-snow.js?v=208')&&html.includes('wintertraum-snow.css?v=208'),"Snow feature must be versioned");
 assert.ok(sw.includes("'./wintertraum-snow.css'")&&sw.includes("'./wintertraum-snow.js'"),"Snow effect must work offline");
 assert.ok(snow.includes('winterParkVisible')&&snow.includes('dataset.park === "phantasialand"')&&snow.includes('dataset.season === "wintertraum"'),"Phantasialand Wintertraum must remain a supported snowfall season");
 assert.ok(snow.includes('requestAnimationFrame')&&snow.includes("document.hidden"),"Snow animation must be driven by rAF and pause when invisible");
