@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101712">
+  <meta name="description" content="Das kostenlose NÄHEN Freundes-Tippspiel zur Paddy Power World Darts Championship 2026/27.">
+  <title>NÄHEN. · Darts-WM 2027</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./darts.css">
+  <script defer src="../config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script type="module" src="./darts.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="wrap masthead">
+    <a class="brand" href="../" aria-label="Zurück zu NÄHEN">NÄHEN<span>.</span></a>
+    <div class="top-title">THE ALLY PALLY EDITION</div>
+    <button class="button outline auth-button" id="auth-button" type="button">Anmelden</button>
+  </div></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy"><div class="overline"><span></span> NÄHEN TIPPSPIEL <span class="overline-line"></span> LONDON, UK</div>
+        <p class="championship">Paddy Power World Darts Championship</p>
+        <h1 id="title">DARTS<span>–</span>WM<br><em>2027</em><b>.</b></h1>
+        <p class="intro">Ally Pally von Runde eins bis zum Finale. Eure Tipps, eure Rangliste. Wer näht sich den Titel?</p>
+        <div class="hero-actions"><a class="button primary" href="#spielplan">Zum Spielplan <span aria-hidden="true">↓</span></a><span>11. Dez. 2026 – 3. Jan. 2027</span></div>
+      </div>
+      <svg class="hero-art" id="board" viewBox="0 0 540 450" aria-hidden="true"></svg>
+      <div class="vertical-label" aria-hidden="true">ALEXANDRA PALACE — EST. 1873</div>
+    </section>
+    <div class="facts" aria-label="Tippspiel auf einen Blick">
+      <div><strong>127</strong><span>Matches · 7 Runden</span></div>
+      <div><strong>3 / 1</strong><span>Punkte für exakt / Tendenz</span></div>
+      <div><strong>0 €</strong><span>Kein Einsatz · nur Punkte</span></div>
+    </div>
+    <div class="flash" id="flash" role="status" hidden></div>
+    <section class="app-grid" id="spielplan" aria-label="Tippspiel">
+      <div class="main-panel">
+        <div class="section-top"><div><p class="eyebrow">01 / MATCH CENTRE</p><h2 id="view-heading">Spielplan</h2></div><button id="refresh" type="button" class="button outline" aria-label="Spielplan aktualisieren">↻ <span>Aktualisieren</span></button></div>
+        <nav class="tabs" aria-label="Tippspielansichten">
+          <button type="button" data-tab="matches" aria-pressed="true">Spielplan</button>
+          <button type="button" data-tab="mine" aria-pressed="false">Meine Tipps</button>
+          <button type="button" data-tab="standings" aria-pressed="false">Rangliste</button>
+        </nav>
+        <div id="filters" class="filters"><label>Runde <select id="round"></select></label><label>Anzeige <select id="state"><option value="upcoming">Anstehend</option><option value="all">Alle Spiele</option><option value="finished">Ergebnisse</option></select></label></div>
+        <div id="content" class="content" aria-busy="true"><div class="empty">Spielplan wird geladen …</div></div>
+      </div>
+      <aside class="side-panel">
+        <div class="side-card next"><p class="eyebrow">02 / NÄCHSTE SESSION</p><h3 id="next-title">Nächster Anwurf</h3><p id="next-info">Termine werden geladen …</p></div>
+        <div class="side-card"><p class="eyebrow">03 / DEIN KONTO</p><h3 id="player-title">Dein NÄHEN-Login</h3><p id="player-info">Mit deinem bestehenden Konto tippen. Kein neues Passwort, keine Einsätze.</p><button class="button outline" id="player-button" type="button">Einloggen</button></div>
+        <div class="side-card"><p class="eyebrow">04 / DIE REGELN</p><h3>So punktest du</h3>
+          <div class="rule"><b>3</b><span>Exakter Satzstand</span></div>
+          <div class="rule"><b>1</b><span>Richtiger Sieger, anderer Satzstand</span></div>
+          <div class="rule"><b>0</b><span>Falscher Sieger</span></div>
+          <p>Tipps schließen zum Start der jeweiligen Session. Die Rangliste zeigt nur ausgewertete Tipps.</p>
+        </div>
+      </aside>
+    </section>
+    <footer><span>NÄHEN. · Unabhängiges Fan-Tippspiel, kein offizielles PDC-Angebot.</span><a href="https://www.alexandrapalace.com/blog/all-you-need-to-know-world-darts-championship/">Offizieller Spielplan ↗</a></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button class="button outline close" aria-label="Schließen" type="button" id="close">×</button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <template id="login-template">
+    <form class="stack" id="login-form"><p>Benutze dieselben Zugangsdaten wie in NÄHEN.</p>
+      <label>E-Mail <input type="email" name="email" autocomplete="username" required></label>
+      <label>Passwort <input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="message" aria-live="polite"></p><button class="button primary" type="submit">Mit NÄHEN anmelden</button>
+    </form>
+  </template>
+</body>
+</html>

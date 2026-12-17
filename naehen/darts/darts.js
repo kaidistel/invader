@@ -1,0 +1,227 @@
+import { rounds, resolveMatches, scoreTip, isOpen, validScore } from './core.mjs';
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent=text;
+  if (cls) node.className=cls;
+  return node;
+};
+const many = (tag, cls, ...children) => {const node=el(tag,undefined,cls);node.append(...children);return node;};
+const button = (label, fn, cls='outline') => {const b=el('button',label,'button '+cls);b.type='button';b.addEventListener('click',fn);return b;};
+const notify = msg => {$('#flash').textContent=msg;$('#flash').hidden=!msg;};
+const dialog = $('#dialog');
+const cfg=window.NAEHEN_CONFIG;
+const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+let data=[], own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
+const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
+const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
+const table = (name) => api.from('darts27_'+name);
+const playingOrder = (a,b) => (a.starts_at||'9999').localeCompare(b.starts_at||'9999') || (a.session_order||0)-(b.session_order||0) || a.id-b.id;
+
+function drawBoard() {
+  const board=$('#board'); const ns='http://www.w3.org/2000/svg';
+  function draw(name,attrs,parent=board){
+    const n=document.createElementNS(ns,name); for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n;
+  }
+  const g=draw('g',{transform:'translate(296 220) rotate(-8)'});
+  const circle=(r,fill,stroke,width=1)=>draw('circle',{r,fill,stroke,'stroke-width':width},g);
+  circle(202,'#091b12','#8baf75',1);circle(192,'#102b1d','#a0b880',2);circle(162,'#153022','#71956c',1);
+  const px=(r,a)=>[+(Math.cos(a)*r).toFixed(3),+(Math.sin(a)*r).toFixed(3)].join(' ');
+  function wedge(lo,hi,a,b,fill){draw('path',{d:'M '+px(hi,a)+' A '+hi+' '+hi+' 0 0 1 '+px(hi,b)+' L '+px(lo,b)+' A '+lo+' '+lo+' 0 0 0 '+px(lo,a)+' Z',fill,stroke:'#8aa586','stroke-width':'.65'},g);}
+  [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5].forEach((n,i)=>{
+    const a=-Math.PI/2+i*Math.PI/10,b=a+Math.PI/20,c=a-Math.PI/20;
+    const neutral=i%2?'#627f58':'#173a28',color=i%2?'#527f43':'#c6eb64';
+    [[15,81,neutral],[81,94,color],[94,145,neutral],[145,159,color]].forEach(([lo,hi,fill])=>wedge(lo,hi,c,b,fill));
+    const label=draw('text',{x:Math.cos(a)*177,y:Math.sin(a)*177+5,'text-anchor':'middle',fill:'#e5edcc','font-size':16,'font-weight':800,'font-family':'Inter, sans-serif'},g);label.textContent=n;
+  });
+  circle(15,'#588942','#acc684'); circle(7,'#e1fc6f','#d3f780');
+  draw('path',{d:'M302 221 L408 142 424 141 414 153 312 226Z',fill:'#e7f2ce',stroke:'#182c1b','stroke-width':2});
+  draw('path',{d:'M408 142 L433 91 478 76 447 124 424 141 461 145 432 164 413 153Z',fill:'#defc69',stroke:'#182c1b','stroke-width':2});
+}
+function labelStatus(match){
+  if(match.home_score!=null) return ['Endstand',''];
+  if(isOpen(match)) return ['Tipp offen','open'];
+  if(!match.starts_at) return ['Session offen',''];
+  if(Date.parse(match.starts_at)<=Date.now()) return ['Gesperrt',''];
+  return ['Paarung offen',''];
+}
+function openDialog(title,body){$('#dialog-title').textContent=title;$('#dialog-body').replaceChildren(body);if(!dialog.open)dialog.showModal();}
+function showLogin(callback){
+  if(!api){notify('Anmeldung gerade nicht verfügbar. Bitte lade die Seite neu.');return;}
+  afterLogin=callback||null;
+  openDialog('NÄHEN-Login',$('#login-template').content.cloneNode(true));
+  const form=$('#login-form');
+  dialog.addEventListener('close',()=>{if(!user)afterLogin=null;},{once:true});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const controls=new FormData(form),msg=form.querySelector('.message'),submit=form.querySelector('button');
+    submit.disabled=true;msg.textContent='Anmeldung läuft …';
+    try {
+      const {data:result,error}=await api.auth.signInWithPassword({email:String(controls.get('email')).trim(),password:String(controls.get('password'))});
+      if(error) throw error;
+      await refreshAll(result.user);
+      const next=afterLogin;afterLogin=null;dialog.close();if(next)next();
+    } catch {msg.textContent='Anmeldung nicht möglich. Prüfe deine NÄHEN-Zugangsdaten und deine Verbindung.';}
+    finally {submit.disabled=false;}
+  });
+}
+function stack(){return el('form',undefined,'stack');}
+function formMessage(){const p=el('p',undefined,'message');p.setAttribute('aria-live','polite');return p;}
+function join(cb){
+  if(!user){showLogin(()=>join(cb));return;}
+  if(!backend){notify('Teilnahme aktuell nicht verfügbar.');return;}
+  const form=stack(), input=el('input'), msg=formMessage(), submit=el('button','Profil speichern','button primary');
+  input.required=true;input.minLength=2;input.maxLength=24;input.autocomplete='nickname';input.value=profile?.nickname || String(user.user_metadata?.username || '').slice(0,24);
+  form.append(el('p','Nur dein Spitzname und deine Punktzahl erscheinen in der Rangliste. Deine Tipps bleiben bis zum Endstand privat.'),many('label','',document.createTextNode('Spitzname'),input),msg,submit);
+  openDialog('Dein Tippspiel-Profil',form);
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const nickname=input.value.trim(),uid=user?.id;
+    if(nickname.length<2){msg.textContent='Mindestens zwei Zeichen.';return;}
+    submit.disabled=true;
+    try{
+      const payload={nickname};
+      const result=profile ? await table('players').update(payload).eq('user_id',uid).select('nickname').single()
+        : await table('players').insert(payload).select('nickname').single();
+      if(result.error) throw result.error;
+      if(user?.id!==uid)return;
+      profile=result.data;dialog.close();notify('Dein Tippspiel-Profil ist gespeichert.');
+      if(cb)cb(); render(); void refreshRanks(uid);
+    }catch{msg.textContent='Profil konnte nicht gespeichert werden. Bitte versuch es erneut.';}
+    finally{submit.disabled=false;}
+  });
+}
+function tip(matchId){
+  const match=data.find(m=>m.id===matchId);
+  if(!match || !isOpen(match) || !backend){notify('Dieses Match ist aktuell nicht tippbar.');return;}
+  if(!user){showLogin(()=>tip(matchId));return;}if(!profile){join(()=>tip(matchId));return;}
+  const previous=own.get(matchId), form=stack(),fields=el('div',undefined,'score-columns'), msg=formMessage();
+  function scoreSelect(name, val){
+    const select=el('select');select.required=true;select.setAttribute('aria-label',name);
+    const empty=new Option('Sätze …','');empty.disabled=true;select.append(empty);
+    for(let i=0;i<=match.sets_to_win;i++)select.add(new Option(String(i),String(i)));
+    select.value=val==null?'':String(val);fields.append(many('label','',document.createTextNode(name),select));return select;
+  }
+  const a=scoreSelect(match.home,previous?.home_score),b=scoreSelect(match.away,previous?.away_score),submit=el('button','Tipp speichern','button primary');
+  form.append(el('p','Wer zuerst '+match.sets_to_win+' Sätze holt, gewinnt. Tippfrist: '+when(match.starts_at)+'.'),fields,msg,submit);
+  openDialog(previous?'Tipp ändern':'Match tippen',form);
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const uid=user?.id;
+    const home=Number(a.value),away=Number(b.value);
+    if(!a.value||!b.value||!validScore(home,away,match.sets_to_win)){msg.textContent='Genau ein Spieler muss '+match.sets_to_win+' Sätze gewinnen.';return;}
+    if(!isOpen(match)){msg.textContent='Die Tippfrist ist abgelaufen.';return;}
+    submit.disabled=true;
+    try {
+      const scores={home_score:home,away_score:away};
+      const result=previous ? await table('tips').update(scores).eq('user_id',uid).eq('match_id',matchId).select('match_id,home_score,away_score').single()
+        : await table('tips').insert({match_id:matchId,...scores}).select('match_id,home_score,away_score').single();
+      if(result.error) throw result.error;
+      if(user?.id!==uid)return;
+      own.set(matchId,result.data);dialog.close();notify('Tipp gespeichert: '+match.home+' '+home+':'+away+' '+match.away+'.');render();
+      document.querySelector('[data-tip="'+matchId+'"]')?.focus();
+    } catch(error) {
+      msg.textContent=error?.code==='23514'?'Die Tippfrist ist abgelaufen oder das Ergebnis ist ungültig.':'Tipp konnte nicht gespeichert werden. Bitte aktualisieren und nochmal versuchen.';
+    } finally {submit.disabled=false;}
+  });
+}
+function matchCard(match) {
+  const [label,style]=labelStatus(match), personal=own.get(match.id), points=scoreTip(personal,match), done=match.home_score!=null;
+  const meta=many('div','match-meta',el('span',rounds[match.round_no-1]),el('span',label,'chip '+style));
+  const players=el('div',undefined,'vs');
+  [['home','away'],['away','home']].forEach(([k,other])=>{
+    players.append(el('span',match[k] || (match[k+'_from'] ? 'Sieger Match '+match[k+'_from'] : 'Teams offen'),'name'),
+      el('b',match[k+'_score'] ?? '–','score'+(done&&match[k+'_score']>match[other+'_score']?' win':'')));
+  });
+  const foot=el('div',undefined,'match-foot');
+  foot.append(el('span',personal ? 'Dein Tipp: '+personal.home_score+':'+personal.away_score+(points===null?'':' · '+points+' Pkt.') : 'Bis '+match.sets_to_win+' Sätze'));
+  if(isOpen(match) && backend){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);foot.append(b);}
+  return many('article','match',meta,players,foot);
+}
+function listMatches(rows) {
+  if(!rows.length)return el('p',active==='mine'?'Hier erscheinen deine gespeicherten Tipps.':'Für diese Auswahl gibt es gerade keine Matches.','empty');
+  const grouped=new Map();
+  for(const match of [...rows].sort(playingOrder)){
+    const key=match.starts_at ? new Date(match.starts_at).toISOString() : 'r'+match.round_no;
+    if(!grouped.has(key))grouped.set(key,[]);
+    grouped.get(key).push(match);
+  }
+  const fragment=document.createDocumentFragment();
+  for(const [key,items] of grouped){
+    const label=items[0].starts_at?when(key):rounds[items[0].round_no-1]+' · Session noch offen';
+    fragment.append(many('section','session',many('div','session-title',el('strong',label),el('span',items.length+' Match'+(items.length===1?'':'es')+(items[0].starts_at?' · deutsche Zeit':''))),many('div','matches',...items.map(matchCard))));
+  }
+  return fragment;
+}
+function listRanks(){
+  if(!rankings.length)return el('p','Noch niemand ist in die Rangliste eingestiegen.','empty');
+  const head=many('thead','',many('tr','',...['Platz','Name','Exakt','Punkte'].map(x=>el('th',x))));
+  let prev=null, rank=0;
+  const sorted=[...rankings].sort((a,b)=>b.points-a.points||b.exact-a.exact||a.nickname.localeCompare(b.nickname,'de'));
+  const body=many('tbody','',...sorted.map((r,i)=>{
+    const key=r.points+':'+r.exact;if(key!==prev){rank=i+1;prev=key;}
+    return many('tr',r.user_id===user?.id?'you':'',...[rank,r.nickname,r.exact,r.points].map(x=>el('td',x)));
+  }));
+  return many('table','standings',head,body);
+}
+function render(){
+  const target=$('#content');target.setAttribute('aria-busy','false');
+  $('#filters').hidden=active!=='matches';
+  $('#view-heading').textContent={matches:'Spielplan',mine:'Meine Tipps',standings:'Rangliste'}[active];
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===active));
+  $('#auth-button').textContent=user?'Abmelden':'Anmelden';
+  $('#player-title').textContent=profile?.nickname||(user?'Profil einrichten':'Dein NÄHEN-Login');
+  $('#player-info').textContent=profile ? (own.size===1?'1 gespeicherter Tipp':own.size+' gespeicherte Tipps') : 'Mit deinem bestehenden Konto tippen. Kein neues Passwort, keine Einsätze.';
+  $('#player-button').textContent=profile?'Spitzname ändern':user?'Teilnehmen':'Einloggen';
+  const next=[...data].sort(playingOrder).find(x=>x.starts_at&&Date.parse(x.starts_at)>Date.now());
+  $('#next-title').textContent=next?when(next.starts_at):'TBA';
+  $('#next-info').textContent=next?rounds[next.round_no-1]+' · deutsche Zeit':'Noch keine weitere Startzeit bestätigt.';
+  if(active!=='matches' && (!user || !backend)){
+    target.replaceChildren(many('div','empty',el('p',!backend?'Dieser Bereich ist gerade nicht verbunden.':'Melde dich mit deinem NÄHEN-Konto an.'),...(!user&&backend?[button('Anmelden',()=>showLogin())]:[])));return;
+  }
+  if(active==='standings'){target.replaceChildren(listRanks());return;}
+  const round=Number($('#round').value), state=$('#state').value, now=Date.now();
+  const rows=active==='mine' ? data.filter(row=>own.has(row.id)) : data.filter(row=>
+    (!round||row.round_no===round) && (state==='all' || (state==='finished'?row.home_score!=null:row.home_score==null && (!row.starts_at || Date.parse(row.starts_at)>now))));
+  target.replaceChildren(listMatches(rows));
+}
+async function refreshRanks(uid){
+  if(!api||!uid||!backend)return;
+  try {const r=await table('standings').select('user_id,nickname,points,exact');if(!r.error&&user?.id===uid){rankings=r.data; if(active==='standings'&&!dialog.open)render();}} catch {}
+}
+async function refreshAll(explicit){
+  const token=++loadToken;
+  let nextUser=explicit, fixtureRows=null, boardOk=false, p=null, saved=[], boardRanks=[];
+  if(api){
+    if(nextUser===undefined) {try{const result=await api.auth.getSession();nextUser=result.data?.session?.user||null;}catch{nextUser=null;}}
+    try {
+      const r=await table('matches').select('*').order('id');
+      if(!r.error&&r.data.length===127){fixtureRows=r.data;boardOk=true;}
+      if(boardOk&&nextUser){
+        const id=nextUser.id, result=await Promise.all([
+          table('players').select('nickname').eq('user_id',id).maybeSingle(),
+          table('tips').select('match_id,home_score,away_score').eq('user_id',id),
+          table('standings').select('user_id,nickname,points,exact')
+        ]);
+        if(result.some(q=>q.error)) throw Error('account data');
+        p=result[0].data;saved=result[1].data;boardRanks=result[2].data;
+      }
+    }catch{boardOk=false;}
+  }
+  if(!fixtureRows){try{const r=await fetch('./fixtures.json');fixtureRows=r.ok?await r.json():[];}catch{fixtureRows=[];}}
+  if(token!==loadToken)return;
+  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));rankings=boardRanks;backend=boardOk;data=resolveMatches(fixtureRows);
+  if(!backend)notify('Spielplan-Vorschau · Ergebnisse können vom aktuellen Stand abweichen. Tipps und Rangliste sind noch nicht verbunden.');
+  else notify('');
+  render();
+}
+drawBoard();
+const roundSelect=$('#round');
+roundSelect.add(new Option('Alle Runden','0'));rounds.forEach((v,i)=>roundSelect.add(new Option(v,String(i+1))));
+roundSelect.value='1';
+for(const select of [roundSelect,$('#state')])select.addEventListener('change',render);
+for(const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click',()=>{active=b.dataset.tab;render();if(active==='standings')void refreshRanks(user?.id);});
+$('#close').addEventListener('click',()=>dialog.close());
+$('#refresh').addEventListener('click',async()=>{const b=$('#refresh');b.disabled=true;try{await refreshAll();}finally{b.disabled=false;}});
+$('#player-button').addEventListener('click',()=>user?join():showLogin());
+$('#auth-button').addEventListener('click',async()=>{if(!user){showLogin();return;}const r=await api.auth.signOut({scope:'local'});if(r.error)notify('Abmelden fehlgeschlagen.');else{if(dialog.open)dialog.close();await refreshAll(null);}});
+if(api)api.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&user){setTimeout(()=>{if(dialog.open)dialog.close();void refreshAll(null);},0);}if(event==='SIGNED_IN'&&session?.user.id!==user?.id&&!dialog.open)setTimeout(()=>void refreshAll(session.user),0);});
+void refreshAll();

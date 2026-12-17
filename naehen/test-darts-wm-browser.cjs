@@ -1,0 +1,89 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const seed = require('./darts/fixtures.json');
+const ROOT=__dirname;
+(async()=>{
+  const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+  const server=http.createServer(async(req,res)=>{
+    const u=new URL(req.url,'http://localhost');let name=path.resolve(ROOT,'.'+u.pathname);
+    if(!name.startsWith(ROOT+path.sep))return res.writeHead(403).end();
+    if(u.pathname.endsWith('/'))name=path.join(name,'index.html');
+    try{const file=await fs.readFile(name);res.writeHead(200,{'content-type':mime[path.extname(name)]||'application/octet-stream'});res.end(file);}
+    catch{res.writeHead(404);res.end();}
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:['--no-sandbox']});
+    const base='http://127.0.0.1:'+server.address().port;
+    const mobile=await browser.newContext({viewport:{width:375,height:812},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+    const page=await mobile.newPage();page.setDefaultTimeout(7500);const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    const uid='11111111-1111-4111-8111-111111111111';
+    const user={id:uid,aud:'authenticated',role:'authenticated',email:'tester@example.com',user_metadata:{username:'Nähfan'},app_metadata:{},created_at:'2026-01-01'};
+    const jwt='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:uid,exp:4102444800})).toString('base64url')+'.dummy';
+    let nick=null, tips=[];
+    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\//,r=>r.fulfill({contentType:'text/javascript',path:process.env.SUPABASE_BUNDLE || '/tmp/darts-supa-umd.js'}));
+    await page.route(/hcnpgqfkeqxuihhxvnwl\.supabase\.co/,async route=>{
+      const req=route.request(), url=new URL(req.url()), method=req.method();
+      const send=data=>route.fulfill({status:200,json:data,headers:{'access-control-allow-origin':'*'}});
+      if(url.pathname==='/auth/v1/token')return send({user,access_token:jwt,refresh_token:'test-refresh',expires_in:3600,token_type:'bearer'});
+      if(url.pathname==='/auth/v1/user')return send(user);
+      if(url.pathname==='/auth/v1/logout')return send({});
+      if(url.pathname.endsWith('/darts27_matches'))return send(seed);
+      if(url.pathname.endsWith('/darts27_players')){
+        if(method==='POST'||method==='PATCH'){nick=req.postDataJSON().nickname;return send({nickname:nick});}
+        return send(nick?[{nickname:nick}]:[]);
+      }
+      if(url.pathname.endsWith('/darts27_standings'))return send(nick?[{user_id:uid,nickname:nick,points:0,exact:0}]:[]);
+      if(url.pathname.endsWith('/darts27_tips')){
+        if(method==='POST'){let t=req.postDataJSON();tips=[t];return send(t);}
+        if(method==='PATCH'){tips[0]={...tips[0],...req.postDataJSON()};return send(tips[0]);}
+        return send(tips);
+      }
+      throw Error('Unexpected mocked endpoint '+url.pathname);
+    });
+    await page.clock.setFixedTime(new Date('2026-12-17T12:15:00Z'));
+    await page.goto(base+'/darts/');try { await page.getByRole('button',{name:/Tippen: Mensur/}).waitFor(); } catch(e) { console.error(errors, (await page.locator('body').innerText()).slice(0,2000)); throw e; }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+    if(process.env.DARTS_SCREENSHOT)await page.screenshot({path:process.env.DARTS_SCREENSHOT,fullPage:false});
+    await page.getByRole('button',{name:/Tippen: Mensur/}).click();
+    await page.getByLabel('E-Mail').fill(user.email);
+    await page.getByLabel('Passwort').fill('test-password');
+    await page.getByRole('button',{name:'Mit NÄHEN anmelden'}).click();
+    await page.getByLabel('Spitzname').fill('Nähfan');
+    await page.getByRole('button',{name:'Profil speichern'}).click();
+    await page.getByRole('dialog').getByLabel('Mensur Suljovic',{exact:true}).selectOption('3');
+    await page.getByRole('dialog').getByLabel('Stef Kosters',{exact:true}).selectOption('3');
+    await page.getByRole('button',{name:'Tipp speichern'}).click();
+    await page.getByText('Genau ein Spieler muss 3 Sätze gewinnen.').waitFor();
+    await page.getByRole('dialog').getByLabel('Stef Kosters',{exact:true}).selectOption('1');
+    await page.getByRole('button',{name:'Tipp speichern'}).click();
+    await page.getByText(/Tipp gespeichert: Mensur Suljovic 3:1/).waitFor();
+    await page.getByRole('button',{name:'Meine Tipps',exact:true}).click();
+    await page.getByText('Dein Tipp: 3:1').waitFor();
+    await page.getByRole('button',{name:/Tipp ändern: Mensur/}).click();
+    await page.getByRole('dialog').getByLabel('Stef Kosters',{exact:true}).selectOption('2');
+    await page.getByRole('button',{name:'Tipp speichern'}).click();
+    await page.getByText('Dein Tipp: 3:2').waitFor();
+    await page.getByRole('button',{name:'Rangliste',exact:true}).click();
+    await page.getByRole('cell',{name:'Nähfan'}).waitFor();
+    await page.reload();
+    await page.getByRole('button',{name:'Abmelden',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Meine Tipps',exact:true}).click();
+    await page.getByText('Dein Tipp: 3:2').waitFor();
+    await page.setViewportSize({width:1440,height:1000});
+    await page.getByRole('button',{name:'Spielplan',exact:true}).click();
+    await page.getByRole('button',{name:/Tipp ändern: Mensur/}).waitFor();
+    await page.locator('#state').selectOption('finished');
+    await page.getByText('Christian Kist',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+    if(process.env.DARTS_DESKTOP_SCREENSHOT)await page.screenshot({path:process.env.DARTS_DESKTOP_SCREENSHOT,fullPage:false});
+    await page.getByRole('button',{name:'Abmelden',exact:true}).click();
+    await page.getByRole('button',{name:'Anmelden',exact:true}).waitFor();
+    assert.deepEqual(errors,[]);
+    console.log('Mobile and desktop: login, profile, submit/edit tips, results, standings and logout passed with mock API');
+  } finally {await browser?.close();server.close();}
+})().catch(err=>{console.error(err);process.exit(1);});
