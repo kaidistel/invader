@@ -59,9 +59,10 @@ Ausgabe prüfen, dann als Projektadmin in Supabase ausführen und UI
 aktualisieren. Das Tippspiel löst die folgenden Paarungen aus den
 offiziell eingetragenen Siegern auf. Drei Punkte für exakt, sonst einen
 für den richtigen Sieger. Bei Gleichstand entscheidet die Zahl exakter Tipps,
-danach wird der Rang geteilt. Nur registrierte Mitspieler erscheinen. Vor
-dem Endstand sieht man ausschließlich eigene Tipps; danach können eingeloggte
-NÄHEN-Mitglieder abgeschlossene Tipps abrufen.
+danach wird der Rang geteilt. Nur registrierte Mitspieler erscheinen. Vor Sessionstart sieht man ausschließlich eigene Tipps. Ab Sessionstart können
+angemeldete NÄHEN-Nutzer im Spielplan unter **Alle Tipps** alle abgegebenen
+Tipps samt Spitznamen sehen. Die separate Reveal-Migration ändert nur den
+Lesezeitpunkt; Schreibsperre und Wertung bleiben unverändert.
 
 ## Tests
 

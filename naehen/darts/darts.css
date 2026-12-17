@@ -195,3 +195,13 @@ body:has(dialog[open]){overflow:hidden}
   .roster-filter{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:360px){.side-panel{grid-template-columns:minmax(0,1fr)}}
+
+.session-tip-button{margin-inline-start:auto}
+.session-tips{display:grid;gap:12px}
+.session-tip-match{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.session-tip-match h3{margin:0 0 7px;overflow-wrap:anywhere}
+.session-tip-list{list-style:none;padding:0;margin:0}
+.session-tip-list li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:12px;align-items:center;border-top:1px solid var(--line);padding:7px 0}
+.session-tip-list span{overflow-wrap:anywhere}
+.session-tip-list b{font-variant-numeric:tabular-nums;color:var(--lime)}
+@media(max-width:600px){.session-tip-button{min-height:44px}}

@@ -38,7 +38,7 @@ const ROOT=__dirname;
     await page.route(/images\.gc\.pdcservices\.co\.uk|cosmodarts\.jp/,r=>r.abort());
 
     const jwt='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:uid,exp:4102444800})).toString('base64url')+'.dummy';
-    let nick=null, tips=[];
+    let nick=null, tips=[], revealQueries=0;
     await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\//,r=>r.fulfill({contentType:'text/javascript',path:process.env.SUPABASE_BUNDLE || '/tmp/darts-supa-umd.js'}));
     await page.route(/hcnpgqfkeqxuihhxvnwl\.supabase\.co/,async route=>{
       const req=route.request(), url=new URL(req.url()), method=req.method();
@@ -53,6 +53,13 @@ const ROOT=__dirname;
       }
       if(url.pathname.endsWith('/darts27_standings'))return send(nick?[{user_id:uid,nickname:nick,points:0,exact:0}]:[]);
       if(url.pathname.endsWith('/darts27_tips')){
+        if(url.searchParams.get('select')?.includes('player:darts27_players(nickname)')){
+          revealQueries++;
+          assert.equal(url.searchParams.get('match_id'),'in.(36,20,47,45)');
+          return send([{match_id:36,home_score:3,away_score:2,player:{nickname:'Nähfan'}},
+            {match_id:36,home_score:1,away_score:3,player:{nickname:'Checkout'}},
+            {match_id:45,home_score:3,away_score:0,player:{nickname:'Checkout'}}]);
+        }
         if(method==='POST'){let t=req.postDataJSON();tips=[t];return send(t);}
         if(method==='PATCH'){tips[0]={...tips[0],...req.postDataJSON()};return send(tips[0]);}
         return send(tips);
@@ -128,6 +135,23 @@ const ROOT=__dirname;
     await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'Spielplan',exact:true}).click();
     await page.getByRole('button',{name:/Tipp ändern: Mensur/}).waitFor();
+    const afternoon=page.locator('.session').filter({has:page.locator('[data-match="36"]')});
+    assert.equal(await afternoon.getByRole('button',{name:/Alle Tipps/}).count(),0);
+    assert.equal(revealQueries,0);
+    await page.clock.setFixedTime(new Date('2026-12-17T12:30:01Z'));
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.setViewportSize({width:320,height:730});
+    await afternoon.getByRole('button',{name:/Alle Tipps/}).click();
+    const revealDialog=page.getByRole('dialog',{name:/Session-Tipps/});
+    await revealDialog.getByText('Checkout',{exact:true}).first().waitFor();
+    assert.equal(await revealDialog.locator('.session-tip-match').count(),4);
+    assert.equal(await revealDialog.getByText('Nähfan',{exact:true}).count(),1);
+    assert.equal(await revealDialog.getByText('1:3',{exact:true}).count(),1);
+    assert.equal(await revealDialog.getByText('Keine Tipps abgegeben.').count(),2);
+    assert.equal(await revealDialog.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+    await revealDialog.getByRole('button',{name:'Schließen',exact:true}).click();
+    await page.locator('#state').selectOption('closed');
+    await afternoon.getByRole('button',{name:/Alle Tipps/}).waitFor();
     await page.locator('#state').selectOption('finished');
     await page.getByText('Christian Kist',{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);

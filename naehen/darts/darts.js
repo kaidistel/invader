@@ -24,6 +24,16 @@ let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
 const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
 const table = (name) => api.from('darts27_'+name);
+const sessionStarted = (stamp, now=Date.now()) => !!stamp && Date.parse(stamp)<=now;
+let deadlineTimer, paintedDeadlines='';
+function refreshDeadlines(){
+  const deadlines=[...new Set(data.filter(m=>m.starts_at).map(m=>Date.parse(m.starts_at)))].sort((a,b)=>a-b);
+  const now=Date.now(), passed=deadlines.filter(time=>time<=now).join(',');
+  if(passed!==paintedDeadlines){paintedDeadlines=passed;render();}
+  const next=deadlines.find(time=>time>now);
+  clearTimeout(deadlineTimer);
+  if(next)deadlineTimer=setTimeout(refreshDeadlines,Math.min(next-now+20,2147483647));
+}
 const playingOrder = (a,b) => (a.starts_at||'9999').localeCompare(b.starts_at||'9999') || (a.session_order||0)-(b.session_order||0) || a.id-b.id;
 
 function drawBoard() {
@@ -81,7 +91,7 @@ function join(cb){
   if(!backend){notify('Teilnahme aktuell nicht verfügbar.');return;}
   const form=stack(), input=el('input'), msg=formMessage(), submit=el('button','Profil speichern','button primary');
   input.required=true;input.minLength=2;input.maxLength=24;input.autocomplete='nickname';input.value=profile?.nickname || String(user.user_metadata?.username || '').slice(0,24);
-  form.append(el('p','Nur dein Spitzname und deine Punktzahl erscheinen in der Rangliste. Deine Tipps bleiben bis zum Endstand privat.'),many('label','',document.createTextNode('Spitzname'),input),msg,submit);
+  form.append(el('p','In der Rangliste stehen dein Spitzname und deine Punktzahl. Deine Tipps bleiben bis zum jeweiligen Sessionstart privat; danach sehen angemeldete NÄHEN-Nutzer deinen Spitznamen und deine Tipps.'),many('label','',document.createTextNode('Spitzname'),input),msg,submit);
   openDialog('Dein Tippspiel-Profil',form);
   form.addEventListener('submit',async e=>{
     e.preventDefault();const nickname=input.value.trim(),uid=user?.id;
@@ -234,6 +244,42 @@ function matchCard(match) {
   if(isOpen(match) && backend && !official){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);actions.append(b);}foot.append(actions);
   const card=many('article','match',meta,players,foot);card.dataset.match=match.id;return card;
 }
+async function openSessionTips(stamp){
+  if(!sessionStarted(stamp)||!backend)return;
+  if(!user){showLogin(()=>void openSessionTips(stamp));return;}
+  const uid=user.id, session=data.filter(m=>m.starts_at&&Date.parse(m.starts_at)===Date.parse(stamp)).sort(playingOrder);
+  if(!session.length)return;
+  const content=el('div',undefined,'session-tips'), status=el('p','Tipps werden geladen …','detail-note');
+  status.setAttribute('role','status');
+  content.append(status);
+  openDialog('Session-Tipps · '+when(stamp),content);
+  try{
+    const rows=[];
+    for(let offset=0;;offset+=250){
+      const result=await table('tips').select('match_id,home_score,away_score,player:darts27_players(nickname)')
+        .in('match_id',session.map(m=>m.id)).order('match_id').order('user_id').range(offset,offset+249);
+      if(result.error)throw result.error;
+      if(!dialog.open||!content.isConnected||user?.id!==uid)return;
+      rows.push(...result.data);
+      if(result.data.length<250)break;
+    }
+    const sections=session.map(m=>{
+      const picks=rows.filter(t=>t.match_id===m.id&&typeof t.player?.nickname==='string')
+        .sort((a,b)=>a.player.nickname.localeCompare(b.player.nickname,'de'));
+      const label=el('h3',(m.home||'Spieler 1')+' – '+(m.away||'Spieler 2'));
+      return many('section','session-tip-match',label,
+        picks.length ? many('ul','session-tip-list',...picks.map(t=>many('li','',el('span',t.player.nickname),el('b',t.home_score+':'+t.away_score))))
+          : el('p','Keine Tipps abgegeben.','detail-note'));
+    });
+    content.replaceChildren(el('p','Satzstände in der Reihenfolge der angezeigten Spieler.','detail-note'),...sections);
+  }catch{
+    if(dialog.open&&content.isConnected&&user?.id===uid){
+      status.textContent='Tipps konnten nicht geladen werden.';
+      content.append(button('Erneut versuchen',()=>void openSessionTips(stamp)));
+    }
+  }
+}
+
 function listMatches(rows) {
   if(!rows.length)return el('p',active==='mine'?'Hier erscheinen deine gespeicherten Tipps.':'Für diese Auswahl gibt es gerade keine Matches.','empty');
   const grouped=new Map();
@@ -245,7 +291,13 @@ function listMatches(rows) {
   const fragment=document.createDocumentFragment();
   for(const [key,items] of grouped){
     const label=items[0].starts_at?when(key):rounds[items[0].round_no-1]+' · Session noch offen';
-    fragment.append(many('section','session',many('div','session-title',el('strong',label),el('span',items.length+' Match'+(items.length===1?'':'es')+(items[0].starts_at?' · deutsche Zeit':''))),many('div','matches',...items.map(matchCard))));
+    const title=many('div','session-title',el('strong',label),el('span',items.length+' Match'+(items.length===1?'':'es')+(items[0].starts_at?' · deutsche Zeit':'')));
+    if(backend&&sessionStarted(items[0].starts_at)) {
+      const reveal=button('Alle Tipps',()=>void openSessionTips(key),'outline session-tip-button');
+      reveal.setAttribute('aria-label','Alle Tipps: '+label);
+      title.append(reveal);
+    }
+    fragment.append(many('section','session',title,many('div','matches',...items.map(matchCard))));
   }
   return fragment;
 }
@@ -280,7 +332,7 @@ function render(){
   if(active==='standings'){target.replaceChildren(listRanks());return;}
   const round=Number($('#round').value), state=$('#state').value, now=Date.now();
   const rows=active==='mine' ? data.filter(row=>own.has(row.id)) : data.filter(row=>
-    (!round||row.round_no===round) && (state==='all' || (state==='finished'?row.home_score!=null || officialScores.get(row.id)?.final:row.home_score==null && !officialScores.get(row.id)?.final && (officialScores.has(row.id)||!row.starts_at || Date.parse(row.starts_at)>now))));
+    (!round||row.round_no===round) && (state==='all' || (state==='closed'?sessionStarted(row.starts_at,now):state==='finished'?row.home_score!=null || officialScores.get(row.id)?.final:row.home_score==null && !officialScores.get(row.id)?.final)));
   target.replaceChildren(listMatches(rows));
 }
 async function refreshRanks(uid){
@@ -312,7 +364,7 @@ async function refreshAll(explicit){
   user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));rankings=boardRanks;backend=boardOk;rawData=fixtureRows;data=resolveMatches(fixtureRows);
   if(!backend)notify('Spielplan-Vorschau · Ergebnisse können vom aktuellen Stand abweichen. Tipps und Rangliste sind noch nicht verbunden.');
   else notify('');
-  render();
+  render();refreshDeadlines();
 }
 drawBoard();
 const roundSelect=$('#round');
@@ -334,7 +386,7 @@ async function refreshPdc(){
     const feed=await fetchPdcFixtures();
     if(backend){
       const db=await table('matches').select('*').order('id');
-      if(!db.error&&db.data.length===127){rawData=db.data;data=resolveMatches(rawData);}
+      if(!db.error&&db.data.length===127){rawData=db.data;data=resolveMatches(rawData);refreshDeadlines();}
     }
     const result=reconcilePdc(rawData,feed);
     const next=JSON.stringify([rawData.map(x=>[x.starts_at,x.home_score,x.away_score]),[...result.live]]);
@@ -355,4 +407,4 @@ async function refreshPdc(){
 }
 refreshAll().then(refreshPdc);
 setInterval(refreshPdc,55000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshPdc();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDeadlines();void refreshPdc();}});
