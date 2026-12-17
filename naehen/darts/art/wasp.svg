@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170">
+<title>Die Ally-Pally-Wespe</title>
+<g transform="rotate(-16 110 86)" stroke="#101c13" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M92 80C48 34 60 17 81 21c21 6 29 30 35 50M111 73c13-41 38-54 56-46 17 12-1 35-45 56" fill="#e2f5cf" fill-opacity=".92"/>
+ <path d="M92 81c-20-19-40-23-54-16m53 26c-29 1-42 14-50 26m78-23c18 5 31 16 32 29m-36-20c7 17 10 29 19 35" fill="none"/>
+ <path d="M98 82c-20 1-29 5-39 17-11 13-27 22-38 23 14 9 44 14 75-1 26-10 33-38 2-39z" fill="#ffcc58"/>
+ <path d="M69 90c2 14 9 23 18 32l-14 5c-10-10-15-17-16-26zM92 83c2 13 9 23 16 29l8-13-10-16zM22 122l32-9 5 15c-16 2-29-2-37-6z" fill="#15211a" stroke="none"/>
+ <path d="M126 63c16-16 26-18 34-15m-25 23c18-10 34-10 44-3" fill="none"/>
+ <ellipse cx="123" cy="88" rx="33" ry="25" fill="#f3bd46"/>
+ <path d="M114 90c3 12 16 14 24 6" fill="none" stroke-width="3"/>
+ <ellipse cx="122" cy="79" rx="4" ry="6" fill="#142017" stroke="none"/>
+ <ellipse cx="140" cy="83" rx="4" ry="6" fill="#142017" stroke="none"/>
+ <path d="M40 107 18 105m19 34-14 4M151 119l37 10" fill="none" stroke="#e9b957" stroke-width="3"/>
+</g></svg>

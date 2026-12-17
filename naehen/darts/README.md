@@ -16,11 +16,18 @@ Dartscheibe und ist kein offizieller Auftritt der PDC.
    prüfen. Unangemeldet dürfen weder Tipp- noch Profiltabellen lesbar sein.
 3. Frontend auf Main veröffentlichen. Ohne Migration zeigt der Einstieg
    eine klar gekennzeichnete statische Spielplan-Vorschau ohne Tippabgabe.
-4. **Neue Ansetzungen und Ergebnisse pflegt die Administration manuell.**
-   Keine kostenpflichtige Schnittstelle und keine automatische Live-Quelle.
-   Der anfängliche Datenstand umfasst Runde 1 mit 64 Ansetzungen, 40
-   Endständen bis einschließlich 16. Dezember und dem 127-Match-Baum.
-   Resultate/Ansetzungen prüfen, bevor das Tippspiel freigeschaltet wird.
+4. Der GitHub-Pages-Workflow gleicht an den Turniertagen automatisch mit
+   dem offiziellen PDC-Fixture-Feed ab. Die bereits vorhandenen
+   Supabase-Workflow-Secrets bleiben auf dem Runner. Im Browser werden
+   PDC-Zwischenstände beim geöffneten Spielplan separat angezeigt.
+   Die Rangliste nutzt ausschließlich bestätigte, in der Datenbank
+   gespeicherte Endstände. Abweichende bereits gespeicherte Endstände werden
+   zur Prüfung gemeldet, nicht automatisch überschrieben.
+5. Die PDC-Termine werden nur zum Tippen freigegeben, wenn die ganze
+   Runde zur veröffentlichten Session-Verteilung passt. Platzhalter oder
+   nicht zuordenbare Spiele bleiben bis zur Bestätigung gesperrt. Die
+   Administration kann bestätigte Termine und nötige Korrekturen auch
+   manuell eintragen. Der Seed umfasst 40 Endstände bis 16. Dezember.
 
 Spielplan und Turnierbaum: [Alexandra Palace / offizieller Spielplan](https://www.alexandrapalace.com/blog/all-you-need-to-know-world-darts-championship/).
 Runde-1-Endstände: [LiveDarts Ergebnisliste](https://www.live-darts.com/pdc-darts-news/pdc-world-championship/world-championship-2027-tournament-schedule-of-play/),
@@ -58,7 +65,7 @@ NÄHEN-Mitglieder abgeschlossene Tipps abrufen.
 
 ## Tests
 
-`node naehen/test-darts-wm.cjs` (PGlite installieren oder `PGLITE_PATH` setzen).
+`node naehen/test-darts-pdc.mjs` (PDC-Abgleich und Fristen) und `node naehen/test-darts-wm.cjs` (PGlite installieren oder `PGLITE_PATH` setzen).
 `node naehen/test-darts-wm-browser.cjs` (Playwright und Chromium; UMD-Supabase-
 Bundle passend zu index.html herunterladen und `SUPABASE_BUNDLE` setzen).
 Der Browsertest ruft **keine Produktionsauthentifizierung** auf, sondern

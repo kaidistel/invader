@@ -93,6 +93,16 @@ jobs:
       - name: Test Kläschenmarkt Lemgo 2026
         run: node naehen/test-lemgo-klaeschen-2026.cjs
 
+      - name: Test PDC Darts score and session matching
+        run: node naehen/test-darts-pdc.mjs
+
+      - name: Sync official PDC Darts World Championship results
+        continue-on-error: true
+        env:
+          NAEHEN_SUPABASE_URL: ${{ secrets.NAEHEN_SUPABASE_URL }}
+          NAEHEN_SUPABASE_SECRET_KEY: ${{ secrets.NAEHEN_SUPABASE_SECRET_KEY }}
+        run: node naehen/darts/sync-pdc.mjs
+
       - name: Fetch NÄHEN live queue data
         run: |
           curl --fail --silent --show-error --location \

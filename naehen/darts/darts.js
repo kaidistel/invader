@@ -1,4 +1,5 @@
 import { rounds, resolveMatches, scoreTip, isOpen, validScore } from './core.mjs';
+import {fetchPdcFixtures,reconcilePdc} from './pdc-feed.mjs?v=2';
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -12,7 +13,7 @@ const notify = msg => {$('#flash').textContent=msg;$('#flash').hidden=!msg;};
 const dialog = $('#dialog');
 const cfg=window.NAEHEN_CONFIG;
 const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-let data=[], own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
+let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
 const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
 const table = (name) => api.from('darts27_'+name);
@@ -40,6 +41,8 @@ function drawBoard() {
 }
 function labelStatus(match){
   if(match.home_score!=null) return ['Endstand',''];
+  const official=officialScores.get(match.id);
+  if(official) return official.final ? ['Endstand PDC',''] : ['PDC LIVE','live'];
   if(isOpen(match)) return ['Tipp offen','open'];
   if(!match.starts_at) return ['Session offen',''];
   if(Date.parse(match.starts_at)<=Date.now()) return ['Gesperrt',''];
@@ -123,18 +126,36 @@ function tip(matchId){
     } finally {submit.disabled=false;}
   });
 }
+const portraits = new Map([
+  ['Luke Littler','luke-littler'],['Martin Schindler','martin-schindler'],['Max Hopp','max-hopp'],
+  ['Gabriel Clemens','gabriel-clemens'],['Michael van Gerwen','michael-van-gerwen']
+]);
+function playerLabel(name){
+  const node=el('span',undefined,'name');
+  const portrait=portraits.get(name);
+  if(portrait){
+    const img=el('img');img.src='./art/'+portrait+'.webp';img.alt='';img.width=26;img.height=26;img.loading='lazy';node.append(img);
+  }
+  node.append(el('span',name));return node;
+}
 function matchCard(match) {
-  const [label,style]=labelStatus(match), personal=own.get(match.id), points=scoreTip(personal,match), done=match.home_score!=null;
+  const [label,style]=labelStatus(match), personal=own.get(match.id), points=scoreTip(personal,match), done=match.home_score!=null, official=officialScores.get(match.id), result=done||official;
   const meta=many('div','match-meta',el('span',rounds[match.round_no-1]),el('span',label,'chip '+style));
-  const players=el('div',undefined,'vs');
+  const players=el('div',undefined,'vs scoregrid'+(personal?' has-tip':'')+(result?' has-result':''));
+  if(personal||result){
+    players.append(el('span','Spieler','col-title'));
+    if(personal) players.append(el('span','Dein Tipp','col-title tip-title'));
+    if(result) players.append(el('span',done||official.final?'Endstand':'Live','col-title'));
+  }
   [['home','away'],['away','home']].forEach(([k,other])=>{
-    players.append(el('span',match[k] || (match[k+'_from'] ? 'Sieger Match '+match[k+'_from'] : 'Teams offen'),'name'),
-      el('b',match[k+'_score'] ?? '–','score'+(done&&match[k+'_score']>match[other+'_score']?' win':'')));
+    players.append(playerLabel(match[k] || (match[k+'_from'] ? 'Sieger Match '+match[k+'_from'] : 'Spieler offen')));
+    if(personal) players.append(el('b',personal[k+'_score'],'score pick-score'));
+    if(result) {const n=done?match[k+'_score']:official[k];players.append(el('b',n,'score'+(done&&n>match[other+'_score']?' win':'')));}
   });
   const foot=el('div',undefined,'match-foot');
-  foot.append(el('span',personal ? 'Dein Tipp: '+personal.home_score+':'+personal.away_score+(points===null?'':' · '+points+' Pkt.') : 'Bis '+match.sets_to_win+' Sätze'));
-  if(isOpen(match) && backend){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);foot.append(b);}
-  return many('article','match',meta,players,foot);
+  foot.append(el('span',personal ? (points===null?'✓ Tipp gespeichert':points+' Punkte') : 'Wer zuerst '+match.sets_to_win+' Sätze holt'));
+  if(isOpen(match) && backend && !official){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);foot.append(b);}
+  const card=many('article','match',meta,players,foot);card.dataset.match=match.id;return card;
 }
 function listMatches(rows) {
   if(!rows.length)return el('p',active==='mine'?'Hier erscheinen deine gespeicherten Tipps.':'Für diese Auswahl gibt es gerade keine Matches.','empty');
@@ -180,7 +201,7 @@ function render(){
   if(active==='standings'){target.replaceChildren(listRanks());return;}
   const round=Number($('#round').value), state=$('#state').value, now=Date.now();
   const rows=active==='mine' ? data.filter(row=>own.has(row.id)) : data.filter(row=>
-    (!round||row.round_no===round) && (state==='all' || (state==='finished'?row.home_score!=null:row.home_score==null && (!row.starts_at || Date.parse(row.starts_at)>now))));
+    (!round||row.round_no===round) && (state==='all' || (state==='finished'?row.home_score!=null || officialScores.get(row.id)?.final:row.home_score==null && !officialScores.get(row.id)?.final && (officialScores.has(row.id)||!row.starts_at || Date.parse(row.starts_at)>now))));
   target.replaceChildren(listMatches(rows));
 }
 async function refreshRanks(uid){
@@ -208,7 +229,7 @@ async function refreshAll(explicit){
   }
   if(!fixtureRows){try{const r=await fetch('./fixtures.json');fixtureRows=r.ok?await r.json():[];}catch{fixtureRows=[];}}
   if(token!==loadToken)return;
-  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));rankings=boardRanks;backend=boardOk;data=resolveMatches(fixtureRows);
+  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));rankings=boardRanks;backend=boardOk;rawData=fixtureRows;data=resolveMatches(fixtureRows);
   if(!backend)notify('Spielplan-Vorschau · Ergebnisse können vom aktuellen Stand abweichen. Tipps und Rangliste sind noch nicht verbunden.');
   else notify('');
   render();
@@ -220,8 +241,35 @@ roundSelect.value='1';
 for(const select of [roundSelect,$('#state')])select.addEventListener('change',render);
 for(const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click',()=>{active=b.dataset.tab;render();if(active==='standings')void refreshRanks(user?.id);});
 $('#close').addEventListener('click',()=>dialog.close());
-$('#refresh').addEventListener('click',async()=>{const b=$('#refresh');b.disabled=true;try{await refreshAll();}finally{b.disabled=false;}});
+$('#refresh').addEventListener('click',async()=>{const b=$('#refresh');b.disabled=true;try{await refreshAll();await refreshPdc();}finally{b.disabled=false;}});
 $('#player-button').addEventListener('click',()=>user?join():showLogin());
 $('#auth-button').addEventListener('click',async()=>{if(!user){showLogin();return;}const r=await api.auth.signOut({scope:'local'});if(r.error)notify('Abmelden fehlgeschlagen.');else{if(dialog.open)dialog.close();await refreshAll(null);}});
 if(api)api.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'&&user){setTimeout(()=>{if(dialog.open)dialog.close();void refreshAll(null);},0);}if(event==='SIGNED_IN'&&session?.user.id!==user?.id&&!dialog.open)setTimeout(()=>void refreshAll(session.user),0);});
-void refreshAll();
+async function refreshPdc(){
+  const stamp=Date.now();
+  if(pdcBusy||document.hidden||dialog.open||stamp<Date.UTC(2026,11,11)||stamp>=Date.UTC(2027,0,5))return;
+  pdcBusy=true;
+  try {
+    const feed=await fetchPdcFixtures();
+    if(backend){
+      const db=await table('matches').select('*').order('id');
+      if(!db.error&&db.data.length===127){rawData=db.data;data=resolveMatches(rawData);}
+    }
+    const result=reconcilePdc(rawData,feed);
+    const next=JSON.stringify([rawData.map(x=>[x.starts_at,x.home_score,x.away_score]),[...result.live]]);
+    officialScores=result.live;
+    $('#feed-status').textContent='PDC abgeglichen · '+dateFormat({hour:'2-digit',minute:'2-digit'}).format(new Date())+' Uhr';
+    if(next!==officialSignature && !dialog.open){
+      officialSignature=next;
+      const focus=document.activeElement?.dataset.tip;
+      render();
+      if(focus) document.querySelector('[data-tip="'+focus+'"]')?.focus({preventScroll:true});
+      if(active==='standings')void refreshRanks(user?.id);
+    }
+  }catch {
+    $('#feed-status').textContent='PDC gerade nicht erreichbar · letzter gespeicherter Stand';
+  }finally{pdcBusy=false;}
+}
+refreshAll().then(refreshPdc);
+setInterval(refreshPdc,55000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshPdc();});
