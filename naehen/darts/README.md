@@ -70,3 +70,17 @@ NÄHEN-Mitglieder abgeschlossene Tipps abrufen.
 Bundle passend zu index.html herunterladen und `SUPABASE_BUNDLE` setzen).
 Der Browsertest ruft **keine Produktionsauthentifizierung** auf, sondern
 ersetzt diese durch eine nachgebildete API.
+
+## Spielerprofile und Match-Details
+
+`players.json` hält den WM-Kader unter stabilen PDC-Spieler-IDs fest. Flaggen
+sind lokal, PDC-Porträts als lazy geladene Originalquellen mit Größenparameter
+verlinkt; frei lizenzierte Porträts haben lokale Varianten. Die Bildnachweise
+stehen in `art/CREDITS.txt`.
+
+Match-Details unterscheiden feste Tippfrist (Sessionstart) und ungefähren
+Einzelanwurf. Der PDC-Spielerfeed liefert die Weltrangliste und Senior-Titel.
+Die Detailansicht lädt nur für das gewählte Match aktuelle Vorform,
+Direktvergleich und die letzten verfügbaren Matchwerte. Fehlende PDC-Daten
+bleiben leer; ein Ergebnis aus der besuchten Session wird nicht als
+Vormatch-Statistik für dieselbe Session eingerechnet.

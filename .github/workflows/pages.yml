@@ -93,8 +93,10 @@ jobs:
       - name: Test Kläschenmarkt Lemgo 2026
         run: node naehen/test-lemgo-klaeschen-2026.cjs
 
-      - name: Test PDC Darts score and session matching
-        run: node naehen/test-darts-pdc.mjs
+      - name: Test PDC Darts scores, sessions and player profiles
+        run: |
+          node naehen/test-darts-pdc.mjs
+          node naehen/test-darts-players.mjs
 
       - name: Sync official PDC Darts World Championship results
         continue-on-error: true

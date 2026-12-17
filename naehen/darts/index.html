@@ -10,15 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./darts.css?v=2">
+  <link rel="stylesheet" href="./darts.css?v=3">
   <script defer src="../config.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
-  <script type="module" src="./darts.js?v=2"></script>
+  <script type="module" src="./darts.js?v=3"></script>
 </head>
 <body>
   <header class="topbar"><div class="wrap masthead">
     <a class="brand" href="../" aria-label="Zurück zu NÄHEN">NÄHEN<span>.</span></a>
-    <div class="top-title">THE ALLY PALLY EDITION</div>
+    <a class="event-mark" href="https://www.pdc.tv/tournaments/paddy-power-world-darts-championship" target="_blank" rel="noopener noreferrer" aria-label="Offizielle Turnierseite der PDC">
+      <img src="https://images.gc.pdcservices.co.uk/ecf0b3b0-9d1f-11f0-a938-5b83f11733db.png?imwidth=160" alt="" width="44" height="55" referrerpolicy="no-referrer">
+      <span><small>PADDY POWER · PDC</small>WORLD DARTS CHAMPIONSHIP</span>
+    </a>
     <button class="button outline auth-button" id="auth-button" type="button">Anmelden</button>
   </div></header>
   <main class="wrap">
@@ -53,8 +56,10 @@
           <button type="button" data-tab="matches" aria-pressed="true">Spielplan</button>
           <button type="button" data-tab="mine" aria-pressed="false">Meine Tipps</button>
           <button type="button" data-tab="standings" aria-pressed="false">Rangliste</button>
+          <button type="button" data-tab="players" aria-pressed="false">Spieler</button>
         </nav>
         <div id="filters" class="filters"><label>Runde <select id="round"></select></label><label>Anzeige <select id="state"><option value="upcoming">Anstehend</option><option value="all">Alle Spiele</option><option value="finished">Ergebnisse</option></select></label></div>
+        <div id="player-filters" class="filters roster-filter" hidden><label>Spieler suchen <input id="player-query" type="search" placeholder="Name oder Land"></label></div>
         <div id="content" class="content" aria-busy="true"><div class="empty">Spielplan wird geladen …</div></div>
       </div>
       <aside class="side-panel">

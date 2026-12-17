@@ -23,7 +23,20 @@ const ROOT=__dirname;
     const page=await mobile.newPage();page.setDefaultTimeout(7500);const errors=[];page.on('pageerror',e=>errors.push(String(e)));
     const uid='11111111-1111-4111-8111-111111111111';
     const user={id:uid,aud:'authenticated',role:'authenticated',email:'tester@example.com',user_metadata:{username:'Nähfan'},app_metadata:{},created_at:'2026-01-01'};
-    await page.route('https://fixtures.darts.web.gc.pdcservices.co.uk/**',r=>r.abort());
+    await page.route('https://participants.darts.web.gc.pdcservices.co.uk/**',r=>{
+      const id=new URL(r.request().url()).pathname.split('/').pop();
+      return r.fulfill({json:{data:{id,attributes:{ranking:id==='146'?53:230,statistics:{careerRecord:[{tournamentCategoryID:'1000',winCount:id==='146'?3:0}]}}}},headers:{'access-control-allow-origin':'*'}});
+    });
+    await page.route('https://fixtures.darts.web.gc.pdcservices.co.uk/**',r=>{
+      const u=new URL(r.request().url()), filter=u.searchParams.getAll('filter');
+      if(filter.some(f=>f.startsWith('tournamentID:')))return r.abort();
+      const p1={participantID:'146',firstName:'Mensur',lastName:'Suljovic'},p2={participantID:'999',firstName:'Test',lastName:'Opponent'};
+      if(u.pathname.endsWith('/timeline'))return r.fulfill({json:{data:{attributes:{fixtureMeta:{participant1Data:{threeDartAverage:95.42,checkoutPercentage:40,score180:4}}}}},headers:{'access-control-allow-origin':'*'}});
+      const result=filter.includes('participant1ID:eq:146')&&filter.length===2?[{id:'5555',attributes:{startDate:'2026-12-10',startTime:'18:00:00',status:'Result',participant1ID:'146',participant2ID:'999',winnerParticipantID:'146',participant1:p1,participant2:p2}}]:[];
+      return r.fulfill({json:{data:result},headers:{'access-control-allow-origin':'*'}});
+    });
+    await page.route(/images\.gc\.pdcservices\.co\.uk|cosmodarts\.jp/,r=>r.abort());
+
     const jwt='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:uid,exp:4102444800})).toString('base64url')+'.dummy';
     let nick=null, tips=[];
     await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\//,r=>r.fulfill({contentType:'text/javascript',path:process.env.SUPABASE_BUNDLE || '/tmp/darts-supa-umd.js'}));
@@ -50,6 +63,22 @@ const ROOT=__dirname;
     await page.goto(base+'/darts/');try { await page.getByRole('button',{name:/Tippen: Mensur/}).waitFor(); } catch(e) { console.error(errors, (await page.locator('body').innerText()).slice(0,2000)); throw e; }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
     if(process.env.DARTS_SCREENSHOT)await page.screenshot({path:process.env.DARTS_SCREENSHOT,fullPage:false});
+    await page.getByRole('button',{name:/Details: Mensur/}).click();
+    await page.getByText('Voraussichtlicher Anwurf').waitFor();
+    await page.getByText(/ca\. Do\./).waitFor();
+    await page.getByText('95,42',{exact:true}).waitFor();
+    await page.getByText('40%',{exact:true}).waitFor();
+    assert.equal(await page.locator('.detail-stats .stat-row').count(),7);
+    if(process.env.DARTS_DETAIL_SCREENSHOT)await page.screenshot({path:process.env.DARTS_DETAIL_SCREENSHOT,fullPage:false});
+    await page.getByRole('button',{name:'Schließen',exact:true}).click();
+    await page.getByRole('button',{name:'Spieler',exact:true}).click();
+    await page.getByText('128 von 128 Spielern').waitFor();
+    assert.equal(await page.locator('.roster-card').count(),128);
+    await page.getByRole('searchbox').fill('Schottland');
+    assert(await page.locator('.roster-card').count()>0);
+    assert(await page.locator('.roster-card').count()<128);
+    await page.getByRole('button',{name:'Spielplan',exact:true}).click();
+
     await page.getByRole('button',{name:/Tippen: Mensur/}).click();
     await page.getByLabel('E-Mail').fill(user.email);
     await page.getByLabel('Passwort').fill('test-password');

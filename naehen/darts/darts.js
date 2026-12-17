@@ -1,5 +1,6 @@
 import { rounds, resolveMatches, scoreTip, isOpen, validScore } from './core.mjs';
 import {fetchPdcFixtures,reconcilePdc} from './pdc-feed.mjs?v=2';
+import {playerIndex,normalizePlayer,photoFor,countryName,estimateThrow,fetchPlayerStats,fetchHeadToHead} from './player-data.mjs?v=3';
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -11,8 +12,14 @@ const many = (tag, cls, ...children) => {const node=el(tag,undefined,cls);node.a
 const button = (label, fn, cls='outline') => {const b=el('button',label,'button '+cls);b.type='button';b.addEventListener('click',fn);return b;};
 const notify = msg => {$('#flash').textContent=msg;$('#flash').hidden=!msg;};
 const dialog = $('#dialog');
+const eventLogo=$('.event-mark img');
+function showLogoFallback(){eventLogo.hidden=true;eventLogo.parentElement.classList.add('bad-logo');}
+eventLogo.addEventListener('error',showLogoFallback);
+if(eventLogo.complete&&!eventLogo.naturalWidth)showLogoFallback();
 const cfg=window.NAEHEN_CONFIG;
 const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+let roster=new Map(), latestOfficials=new Map();
+const rosterReady=fetch('./players.json?v=3').then(r=>r.ok?r.json():{}).then(d=>{roster=playerIndex(d);}).catch(()=>{});
 let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
 const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
@@ -126,17 +133,79 @@ function tip(matchId){
     } finally {submit.disabled=false;}
   });
 }
-const portraits = new Map([
-  ['Luke Littler','luke-littler'],['Martin Schindler','martin-schindler'],['Max Hopp','max-hopp'],
-  ['Gabriel Clemens','gabriel-clemens'],['Michael van Gerwen','michael-van-gerwen']
-]);
-function playerLabel(name){
-  const node=el('span',undefined,'name');
-  const portrait=portraits.get(name);
-  if(portrait){
-    const img=el('img');img.src='./art/'+portrait+'.webp';img.alt='';img.width=26;img.height=26;img.loading='lazy';node.append(img);
+const lookup = name => roster.get(normalizePlayer(name));
+function avatar(player){
+  const name=player?.name||'';
+  const picture=photoFor(player), initials=name.split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'–';
+  const node=el('span',initials,'player-avatar');
+  if(picture){
+    const img=el('img',undefined,'portrait');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.addEventListener('error',()=>img.remove(),{once:true});img.src=picture;node.append(img);
   }
-  node.append(el('span',name));return node;
+  if(player?.country){
+    const flag=el('img',undefined,'player-flag');flag.width=19;flag.height=14;
+    flag.alt=countryName(player.country);flag.title=flag.alt;flag.src='./art/flags/'+player.country.toLowerCase()+'.svg';node.append(flag);
+  }
+  return node;
+}
+function playerLabel(name){
+  const profile=lookup(name);
+  return many('span','name',...(profile?[avatar(profile)]:[]),el('span',name));
+}
+function rosterView(){
+  const q=$('#player-query').value.trim().toLocaleLowerCase('de');
+  const items=[...roster.values()].filter(p=>[p.name,p.nickname,countryName(p.country)].some(v=>(v||'').toLocaleLowerCase('de').includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  return many('div','',el('p',items.length+' von '+roster.size+' Spielern','roster-summary'),many('div','roster-grid',
+    ...items.map(p=>many('article','roster-card',avatar(p),el('strong',p.name),el('small',countryName(p.country))))));
+}
+const statNumber=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
+const number=(n,suffix='')=>n!=null?statNumber.format(n)+suffix:'–';
+function statLine(name,left,right){return many('div','stat-row',el('b',left),el('span',name),el('b',right));}
+function lastSample(a){return a?.sample?[a.sample.date,a.sample.opponent?'gegen '+a.sample.opponent:''].filter(Boolean).join(' '):'keine Satz- oder Legstatistik';}
+function detailPlayer(name){
+  const p=lookup(name);
+  return many('div','detail-player',avatar(p),el('strong',name||'Paarung offen'),el('small',p?countryName(p.country):'Noch offen'));
+}
+function openMatch(matchId){
+  const m=data.find(x=>x.id===matchId);if(!m)return;
+  const left=lookup(m.home),right=lookup(m.away),estimate=estimateThrow(m,latestOfficials.get(m.id));
+  const whenBox=many('div','detail-times',
+    many('div','',el('span',estimate?.confirmed?'Anwurf laut PDC':'Voraussichtlicher Anwurf'),el('strong',estimate?(estimate.confirmed?'':'ca. ')+when(estimate.stamp):'Noch nicht einzeln bestätigt')),
+    many('div','',el('span','Tippfrist · Sessionstart'),el('strong',m.starts_at?when(m.starts_at):'Noch offen')));
+  const duel=many('div','detail-duel',detailPlayer(m.home),el('span','VS','versus'),detailPlayer(m.away));
+  const score=el('p',m.home_score==null?'Best of '+(m.sets_to_win*2-1)+' Sätze':('Endstand '+m.home_score+':'+m.away_score),'detail-note');
+  const ownTip=own.get(m.id);if(ownTip)score.append(document.createTextNode(' · Dein Tipp '+ownTip.home_score+':'+ownTip.away_score));
+  const stats=el('div',undefined,'detail-stats');
+  const state=el('p','PDC-Form und Matchstatistiken werden geladen …','detail-note');state.setAttribute('role','status');
+  const sources=many('p','detail-note',document.createTextNode('Quelle: '));
+  const link=el('a','PDC Match Centre ↗');link.href='https://www.pdc.tv/live-scores';link.target='_blank';link.rel='noopener noreferrer';sources.append(link);
+  const layer=many('div','match-detail',duel,whenBox,score,
+    ...(isOpen(m)&&backend?[button(ownTip?'Tipp ändern':'Match tippen',()=>tip(m.id),'primary')]:[]),
+    el('h3','Zahlen fürs Duell'),stats,state,sources);
+  openDialog(rounds[m.round_no-1]+' · Match '+m.id,layer);
+  const rank=p=>p?.rank!=null?'#'+p.rank:p?.rank===null?'Ohne Rang':'–';
+  function paint(a,b,h2h=null){
+    const pa={...left,...a?.career},pb={...right,...b?.career};
+    const record = x=>x?.form?.length?x.form.filter(v=>v.won).length+' / '+x.form.length:'–';
+    stats.replaceChildren(statLine('PDC-Weltrangliste',rank(pa),rank(pb)),
+      statLine('Siege · letzte bis zu 5 Matches',record(a),record(b)),
+      statLine('Senior-PDC-Titel',number(pa.titles),number(pb.titles)),
+      statLine(h2h?'Direkte PDC-Duelle · letzte '+h2h.count:'Direkte PDC-Duelle',number(h2h?.wins),number(h2h?.losses)),
+      statLine('3-Dart-Average',number(a?.metrics?.average),number(b?.metrics?.average)),
+      statLine('Doppelquote',number(a?.metrics?.checkouts,'%'),number(b?.metrics?.checkouts,'%')),
+      statLine('180er',number(a?.metrics?.maximums),number(b?.metrics?.maximums)));
+  }
+  paint(null,null);
+  if(!left&&!right){state.textContent='Sobald die Paarung feststeht, erscheinen hier ihre PDC-Statistiken.';return;}
+  const cutoff=Math.min(Date.now(),Date.parse(m.starts_at??'')||Date.now());
+  void Promise.allSettled([fetchPlayerStats(left?.id,cutoff),fetchPlayerStats(right?.id,cutoff),fetchHeadToHead(left?.id,right?.id,cutoff)]).then(([a,b,h2h])=>{
+    if(!layer.isConnected)return;
+    const av=a.status==='fulfilled'?a.value:null,bv=b.status==='fulfilled'?b.value:null;
+    paint(av,bv,h2h.status==='fulfilled'?h2h.value:null);
+    if(!av&&!bv){state.textContent='Aktuelle Formdaten nicht verfügbar; Rang und Titel sind der gespeicherte PDC-Stand.';return;}
+    state.textContent='Average, Doppelquote und 180er: jüngstes verfügbares PDC-Match vor der Session. '+(left?.name||'Spieler 1')+': '+lastSample(av)+' · '+(right?.name||'Spieler 2')+': '+lastSample(bv)+'.';
+  });
 }
 function matchCard(match) {
   const [label,style]=labelStatus(match), personal=own.get(match.id), points=scoreTip(personal,match), done=match.home_score!=null, official=officialScores.get(match.id), result=done||official;
@@ -154,7 +223,10 @@ function matchCard(match) {
   });
   const foot=el('div',undefined,'match-foot');
   foot.append(el('span',personal ? (points===null?'✓ Tipp gespeichert':points+' Punkte') : 'Wer zuerst '+match.sets_to_win+' Sätze holt'));
-  if(isOpen(match) && backend && !official){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);foot.append(b);}
+  const details=button('Details',()=>openMatch(match.id));
+  details.setAttribute('aria-label','Details: '+(match.home||'Match '+match.id)+' gegen '+(match.away||'offen'));
+  const actions=many('div','match-actions',details);
+  if(isOpen(match) && backend && !official){const b=button(personal?'Ändern':'Tippen',()=>tip(match.id),personal?'outline':'primary');b.dataset.tip=match.id;b.setAttribute('aria-label',(personal?'Tipp ändern: ':'Tippen: ')+match.home+' gegen '+match.away);actions.append(b);}foot.append(actions);
   const card=many('article','match',meta,players,foot);card.dataset.match=match.id;return card;
 }
 function listMatches(rows) {
@@ -186,7 +258,8 @@ function listRanks(){
 function render(){
   const target=$('#content');target.setAttribute('aria-busy','false');
   $('#filters').hidden=active!=='matches';
-  $('#view-heading').textContent={matches:'Spielplan',mine:'Meine Tipps',standings:'Rangliste'}[active];
+  $('#player-filters').hidden=active!=='players';
+  $('#view-heading').textContent={matches:'Spielplan',mine:'Meine Tipps',standings:'Rangliste',players:'Spieler'}[active];
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===active));
   $('#auth-button').textContent=user?'Abmelden':'Anmelden';
   $('#player-title').textContent=profile?.nickname||(user?'Profil einrichten':'Dein NÄHEN-Login');
@@ -195,6 +268,7 @@ function render(){
   const next=[...data].sort(playingOrder).find(x=>x.starts_at&&Date.parse(x.starts_at)>Date.now());
   $('#next-title').textContent=next?when(next.starts_at):'TBA';
   $('#next-info').textContent=next?rounds[next.round_no-1]+' · deutsche Zeit':'Noch keine weitere Startzeit bestätigt.';
+  if(active==='players'){target.replaceChildren(rosterView());return;}
   if(active!=='matches' && (!user || !backend)){
     target.replaceChildren(many('div','empty',el('p',!backend?'Dieser Bereich ist gerade nicht verbunden.':'Melde dich mit deinem NÄHEN-Konto an.'),...(!user&&backend?[button('Anmelden',()=>showLogin())]:[])));return;
   }
@@ -210,6 +284,7 @@ async function refreshRanks(uid){
 }
 async function refreshAll(explicit){
   const token=++loadToken;
+  await rosterReady;
   let nextUser=explicit, fixtureRows=null, boardOk=false, p=null, saved=[], boardRanks=[];
   if(api){
     if(nextUser===undefined) {try{const result=await api.auth.getSession();nextUser=result.data?.session?.user||null;}catch{nextUser=null;}}
@@ -238,6 +313,7 @@ drawBoard();
 const roundSelect=$('#round');
 roundSelect.add(new Option('Alle Runden','0'));rounds.forEach((v,i)=>roundSelect.add(new Option(v,String(i+1))));
 roundSelect.value='1';
+$('#player-query').addEventListener('input',()=>{if(active==='players')$('#content').replaceChildren(rosterView());});
 for(const select of [roundSelect,$('#state')])select.addEventListener('change',render);
 for(const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click',()=>{active=b.dataset.tab;render();if(active==='standings')void refreshRanks(user?.id);});
 $('#close').addEventListener('click',()=>dialog.close());
@@ -258,6 +334,8 @@ async function refreshPdc(){
     const result=reconcilePdc(rawData,feed);
     const next=JSON.stringify([rawData.map(x=>[x.starts_at,x.home_score,x.away_score]),[...result.live]]);
     officialScores=result.live;
+    const sourceById=new Map(feed.map(x=>[x.id,x.attributes]));
+    latestOfficials=new Map([...result.byId].map(([key,id])=>[key,sourceById.get(id)]));
     $('#feed-status').textContent='PDC abgeglichen · '+dateFormat({hour:'2-digit',minute:'2-digit'}).format(new Date())+' Uhr';
     if(next!==officialSignature && !dialog.open){
       officialSignature=next;

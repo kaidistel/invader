@@ -29,3 +29,18 @@ https://commons.wikimedia.org/wiki/File:Max_Hopp_5-6_William_O%27Connor_-_Max_Ho
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Wespenillustration und Dartscheibe: für NÄHEN gezeichnet.
+
+Alexandra Palace, Haupteingang (17. Januar 2026), Keith Page, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Alexandra_Palace_2026-01-17.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Paul Krohne (Dutch Open 2026), Darts Actueel, CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Paul_Krohne_(Dutch_Open_2026).png
+https://creativecommons.org/licenses/by/4.0/
+
+Weitere Porträts und offizielles Turnierlogo: direkt von der PDC verlinkt; Rechte bei den jeweiligen Inhabern.
+https://www.pdc.tv/tournaments/paddy-power-world-darts-championship
+David Cameron: Direktlink zum Spielerprofil seines Sponsors COSMO DARTS.
+https://www.cosmodarts.jp/en/player/david-cameron/
+
+Landesflaggen: flag-icons 7.5.0 (MIT-Lizenz), https://github.com/lipis/flag-icons
