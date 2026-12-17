@@ -1,6 +1,6 @@
 import { rounds, resolveMatches, scoreTip, isOpen, validScore } from './core.mjs';
 import {fetchPdcFixtures,reconcilePdc} from './pdc-feed.mjs?v=2';
-import {playerIndex,normalizePlayer,photoFor,countryName,estimateThrow,fetchPlayerStats,fetchHeadToHead} from './player-data.mjs?v=3';
+import {playerIndex,normalizePlayer,portraitFor,countryName,estimateThrow,fetchPlayerStats,fetchHeadToHead} from './player-data.mjs?v=4';
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -19,7 +19,7 @@ if(eventLogo.complete&&!eventLogo.naturalWidth)showLogoFallback();
 const cfg=window.NAEHEN_CONFIG;
 const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 let roster=new Map(), latestOfficials=new Map();
-const rosterReady=fetch('./players.json?v=3').then(r=>r.ok?r.json():{}).then(d=>{roster=playerIndex(d);}).catch(()=>{});
+const rosterReady=fetch('./players.json?v=4').then(r=>r.ok?r.json():{}).then(d=>{roster=playerIndex(d);}).catch(()=>{});
 let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
 const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
@@ -136,11 +136,16 @@ function tip(matchId){
 const lookup = name => roster.get(normalizePlayer(name));
 function avatar(player){
   const name=player?.name||'';
-  const picture=photoFor(player), initials=name.split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'–';
-  const node=el('span',initials,'player-avatar');
+  const picture=portraitFor(player), initials=name.split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'–';
+  const node=el('span',picture?undefined:initials,'player-avatar');
   if(picture){
-    const img=el('img',undefined,'portrait');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-    img.addEventListener('error',()=>img.remove(),{once:true});img.src=picture;node.append(img);
+    const tile=el('span',undefined,'portrait-tile');
+    tile.style.setProperty('--portrait-image','url("'+picture.url+'")');
+    tile.style.setProperty('--portrait-x', (picture.column*100/3)+'%');
+    tile.style.setProperty('--portrait-y', (picture.row*100/3)+'%');
+    tile.dataset.portrait=player.id;
+    tile.setAttribute('aria-hidden','true');
+    node.append(tile);
   }
   if(player?.country){
     const flag=el('img',undefined,'player-flag');flag.width=19;flag.height=14;

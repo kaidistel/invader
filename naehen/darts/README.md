@@ -74,8 +74,9 @@ ersetzt diese durch eine nachgebildete API.
 ## Spielerprofile und Match-Details
 
 `players.json` hält den WM-Kader unter stabilen PDC-Spieler-IDs fest. Flaggen
-sind lokal, PDC-Porträts als lazy geladene Originalquellen mit Größenparameter
-verlinkt; frei lizenzierte Porträts haben lokale Varianten. Die Bildnachweise
+und alle 128 überprüften Porträts werden lokal ausgeliefert; das Spiel lädt keine
+fremden Porträtdateien mehr. `build-portrait-sheets.py` packt Porträts nach fester
+Spieler-ID in WebP-Sheets. Die Bildnachweise
 stehen in `art/CREDITS.txt`.
 
 Match-Details unterscheiden feste Tippfrist (Sessionstart) und ungefähren

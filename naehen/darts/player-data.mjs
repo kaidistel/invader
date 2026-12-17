@@ -1,10 +1,5 @@
 const PLAYER_API='https://participants.darts.web.gc.pdcservices.co.uk/v2/';
 const FIXTURE_API='https://fixtures.darts.web.gc.pdcservices.co.uk/v2/';
-const IMG_API='https://images.gc.pdcservices.co.uk/';
-const artwork={
-  'Luke Littler':'luke-littler','Martin Schindler':'martin-schindler','Max Hopp':'max-hopp',
-  'Gabriel Clemens':'gabriel-clemens','Michael van Gerwen':'michael-van-gerwen','Paul Krohne':'paul-krohne'
-};
 const names={'gb-eng':'England','gb-nir':'Nordirland','gb-sct':'Schottland','gb-wls':'Wales'};
 const display = new Intl.DisplayNames('de',{type:'region'});
 const clean=s=>String(s??'').normalize('NFD').toLowerCase().replace(/[^a-z]/g,'');
@@ -14,11 +9,12 @@ export const countryName=code=>names[code?.toLowerCase()]??(/^[A-Z]{2}$/.test(co
 export function playerIndex(dataset){
   return new Map(Object.entries(dataset).filter(([id,p])=>/^\d+$/.test(id)&&p?.name&&/^[A-Z]{2}(?:-[A-Z]{3})?$/.test(p.country)).map(([id,p])=>[normalizePlayer(p.name),{...p,id}]));
 }
-export function photoFor(player){
-  if(artwork[player?.name])return './art/'+artwork[player.name]+'.webp';
-  if(player?.id==='380')return 'https://www.cosmodarts.jp/wp-content/uploads/2017/08/David-CAMERON-01-1.jpg';
-  return /^[\da-f-]{36}\.(?:png|jpe?g|webp)$/i.test(player?.image??'')?IMG_API+player.image+'?imwidth=160':null;
+export function portraitFor(player){
+  const [page,slot]=Array.isArray(player?.tile)?player.tile:[];
+  if(!Number.isInteger(page)||page<1||!Number.isInteger(slot)||slot<0||slot>=16)return null;
+  return {url:'./art/portraits/sheet-'+page+'.webp', column:slot%4, row:Math.floor(slot/4)};
 }
+export const photoFor=player=>portraitFor(player)?.url??null;
 export function estimateThrow(match,official){
   const session=Date.parse(match.starts_at??'');
   if(!Number.isFinite(session))return null;

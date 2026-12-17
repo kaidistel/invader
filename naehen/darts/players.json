@@ -4,21 +4,33 @@
     "country": "GB-SCT",
     "nickname": "The Flying Scotsman",
     "image": "f5b948e0-f233-11f0-8720-17283098ea9c.png",
-    "rank": 18
+    "rank": 18,
+    "tile": [
+      1,
+      0
+    ]
   },
   "19": {
     "name": "Michael van Gerwen",
     "country": "NL",
     "nickname": "Mighty Mike",
     "image": "f62e2ac0-f233-11f0-b992-c9679735a32e.png",
-    "rank": 6
+    "rank": 6,
+    "tile": [
+      1,
+      1
+    ]
   },
   "22": {
     "name": "James Wade",
     "country": "GB-ENG",
     "nickname": "The Machine",
     "image": "f5e0ce10-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 8
+    "rank": 8,
+    "tile": [
+      1,
+      2
+    ]
   },
   "72": {
     "name": "Gary Mawson",
@@ -27,77 +39,121 @@
     "image": "89743fd0-f572-11f1-b8aa-f5b29c130af7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      1,
+      3
+    ]
   },
   "76": {
     "name": "Ian White",
     "country": "GB-ENG",
     "nickname": "Diamond",
     "image": "f58da500-f233-11f0-916f-9317f3943d29.png",
-    "rank": 59
+    "rank": 59,
+    "tile": [
+      1,
+      4
+    ]
   },
   "81": {
     "name": "Joe Cullen",
     "country": "GB-ENG",
     "nickname": "The Rockstar",
     "image": "f517ffd0-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 32
+    "rank": 32,
+    "tile": [
+      1,
+      5
+    ]
   },
   "104": {
     "name": "Michael Smith",
     "country": "GB-ENG",
     "nickname": "Bully Boy",
     "image": "f657f9e0-f233-11f0-b80f-217d371c8b79.png",
-    "rank": 37
+    "rank": 37,
+    "tile": [
+      1,
+      6
+    ]
   },
   "136": {
     "name": "Brendan Dolan",
     "country": "IE",
     "nickname": "The History Maker",
     "image": "f64905c0-f233-11f0-b2d6-31a38d16a83c.png",
-    "rank": 47
+    "rank": 47,
+    "tile": [
+      1,
+      7
+    ]
   },
   "139": {
     "name": "Peter Wright",
     "country": "GB-SCT",
     "nickname": "Snakebite",
     "image": "1e2e1630-2c62-11f1-8069-ed1f94464a0f.png",
-    "rank": 36
+    "rank": 36,
+    "tile": [
+      1,
+      8
+    ]
   },
   "142": {
     "name": "Dave Chisnall",
     "country": "GB-ENG",
     "nickname": "Chizzy",
     "image": "f58e8f60-f233-11f0-8f68-e98be9e2ec48.png",
-    "rank": 33
+    "rank": 33,
+    "tile": [
+      1,
+      9
+    ]
   },
   "146": {
     "name": "Mensur Suljovic",
     "country": "AT",
     "nickname": "The Gentle",
     "image": "f538ce40-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 53
+    "rank": 53,
+    "tile": [
+      1,
+      10
+    ]
   },
   "153": {
     "name": "William O'Connor",
     "country": "IE",
     "nickname": "The Magpie",
     "image": "f5eb0740-f233-11f0-ad9a-4f9b38b63926.png",
-    "rank": 29
+    "rank": 29,
+    "tile": [
+      1,
+      11
+    ]
   },
   "156": {
     "name": "Kim Huybrechts",
     "country": "BE",
     "nickname": "The Hurricane",
     "image": "f56b01d0-f233-11f0-a60f-19bb93e6fb80.png",
-    "rank": 44
+    "rank": 44,
+    "tile": [
+      1,
+      12
+    ]
   },
   "162": {
     "name": "Mickey Mansell",
     "country": "IE",
     "nickname": "Clonoe Cyclone",
     "image": "f5e89640-f233-11f0-b312-7b316f0e4c4f.png",
-    "rank": 48
+    "rank": 48,
+    "tile": [
+      1,
+      13
+    ]
   },
   "176": {
     "name": "Haruki Muramatsu",
@@ -106,7 +162,11 @@
     "image": "2f4decc0-f7ea-11f1-95c5-2146436ec7a7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      1,
+      14
+    ]
   },
   "183": {
     "name": "Christian Perez",
@@ -115,49 +175,77 @@
     "image": "81e35d60-f7ec-11f1-97a8-e7870ebff0f2.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      1,
+      15
+    ]
   },
   "224": {
     "name": "Krzysztof Ratajski",
     "country": "PL",
     "nickname": "The Polish Eagle",
     "image": "f6327080-f233-11f0-8d93-954f41e7832e.png",
-    "rank": 21
+    "rank": 21,
+    "tile": [
+      2,
+      0
+    ]
   },
   "231": {
     "name": "Andrew Gilding",
     "country": "GB-ENG",
     "nickname": "Goldfinger",
     "image": "f547e970-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 28
+    "rank": 28,
+    "tile": [
+      2,
+      1
+    ]
   },
   "246": {
     "name": "Dirk van Duijvenbode",
     "country": "NL",
     "nickname": "Aubergenius",
     "image": "f4f9a260-f233-11f0-a60f-19bb93e6fb80.png",
-    "rank": 23
+    "rank": 23,
+    "tile": [
+      2,
+      2
+    ]
   },
   "271": {
     "name": "Ricky Evans",
     "country": "GB-ENG",
     "nickname": "Rapid",
     "image": "1663ea60-2c62-11f1-8996-1f54684de03c.png",
-    "rank": 46
+    "rank": 46,
+    "tile": [
+      2,
+      3
+    ]
   },
   "317": {
     "name": "Raymond van Barneveld",
     "country": "NL",
     "nickname": "Barney",
     "image": "f5c92760-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 50
+    "rank": 50,
+    "tile": [
+      2,
+      4
+    ]
   },
   "358": {
     "name": "Jim Long",
     "country": "CA",
     "nickname": "Gentleman",
     "image": "642dc550-f2e1-11f0-a4ad-d970e7af25d1.png",
-    "rank": 86
+    "rank": 86,
+    "tile": [
+      2,
+      5
+    ]
   },
   "380": {
     "name": "David Cameron",
@@ -165,49 +253,77 @@
     "nickname": "Excalibur",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      2,
+      6
+    ]
   },
   "585": {
     "name": "Max Hopp",
     "country": "DE",
     "nickname": "Maximiser",
     "image": "632d9360-f2e1-11f0-87ab-6bf4b74de484.png",
-    "rank": 63
+    "rank": 63,
+    "tile": [
+      2,
+      7
+    ]
   },
   "668": {
     "name": "Jeffrey De Zwaan",
     "country": "NL",
     "nickname": "The Black Cobra",
     "image": "183a5810-2c62-11f1-a92a-33f1adb513f9.png",
-    "rank": 101
+    "rank": 101,
+    "tile": [
+      2,
+      8
+    ]
   },
   "754": {
     "name": "Ross Smith",
     "country": "GB-ENG",
     "nickname": "Smudger",
     "image": "f4fbec50-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 7
+    "rank": 7,
+    "tile": [
+      2,
+      9
+    ]
   },
   "876": {
     "name": "Stephen Bunting",
     "country": "GB-ENG",
     "nickname": "The Bullet",
     "image": "782f1b70-f21a-11f0-8e4e-4b7ed58fd19c.png",
-    "rank": 10
+    "rank": 10,
+    "tile": [
+      2,
+      10
+    ]
   },
   "2040": {
     "name": "Cameron Menzies",
     "country": "GB-SCT",
     "nickname": "Cammy",
     "image": "f659cea0-f233-11f0-9f86-5be6727c0d18.png",
-    "rank": 25
+    "rank": 25,
+    "tile": [
+      2,
+      11
+    ]
   },
   "2554": {
     "name": "Daryl Gurney",
     "country": "GB-NIR",
     "nickname": "Superchin",
     "image": "f5dadaa0-f233-11f0-ac53-417814447ebc.png",
-    "rank": 31
+    "rank": 31,
+    "tile": [
+      2,
+      12
+    ]
   },
   "2620": {
     "name": "Fred Krueger",
@@ -216,70 +332,110 @@
     "image": "58270640-f574-11f1-b8aa-f5b29c130af7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      2,
+      13
+    ]
   },
   "2713": {
     "name": "Jimmy van Schie",
     "country": "NL",
     "nickname": "The Dutch Sequoia",
     "image": "644481a0-f2e1-11f0-9690-1f9ade26b30d.png",
-    "rank": 89
+    "rank": 89,
+    "tile": [
+      2,
+      14
+    ]
   },
   "2771": {
     "name": "Karel Sedlacek",
     "country": "CZ",
     "nickname": "Evil Charlie",
     "image": "f5bc0800-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 38
+    "rank": 38,
+    "tile": [
+      2,
+      15
+    ]
   },
   "11109": {
     "name": "Christian Kist",
     "country": "NL",
     "nickname": "The Lipstick",
     "image": "64cd1290-f2e1-11f0-b379-5707ab5855bb.png",
-    "rank": 81
+    "rank": 81,
+    "tile": [
+      3,
+      0
+    ]
   },
   "11156": {
     "name": "Gabriel Clemens",
     "country": "DE",
     "nickname": "German Giant",
     "image": "f4b398b0-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 43
+    "rank": 43,
+    "tile": [
+      3,
+      1
+    ]
   },
   "11788": {
     "name": "Gerwyn Price",
     "country": "GB-WLS",
     "nickname": "The Iceman",
     "image": "f5a3ec20-f233-11f0-a1f6-49664dee8666.png",
-    "rank": 3
+    "rank": 3,
+    "tile": [
+      3,
+      2
+    ]
   },
   "11795": {
     "name": "Rob Owen",
     "country": "GB-WLS",
     "nickname": "Stack Attack",
     "image": "f5be51f0-f233-11f0-916f-9317f3943d29.png",
-    "rank": 60
+    "rank": 60,
+    "tile": [
+      3,
+      3
+    ]
   },
   "11804": {
     "name": "Luke Woodhouse",
     "country": "GB-ENG",
     "nickname": "Woody",
     "image": "f5971ae0-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 19
+    "rank": 19,
+    "tile": [
+      3,
+      4
+    ]
   },
   "11821": {
     "name": "Nathan Aspinall",
     "country": "GB-ENG",
     "nickname": "The Asp",
     "image": "f6372b70-f233-11f0-9303-5182eef97cd9.png",
-    "rank": 9
+    "rank": 9,
+    "tile": [
+      3,
+      5
+    ]
   },
   "11843": {
     "name": "Chris Dobey",
     "country": "GB-ENG",
     "nickname": "Hollywood",
     "image": "f5267ec0-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 16
+    "rank": 16,
+    "tile": [
+      3,
+      6
+    ]
   },
   "11870": {
     "name": "Nitin Kumar",
@@ -288,42 +444,66 @@
     "image": "b50eec80-f57c-11f1-a24b-e31978f0d265.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      3,
+      7
+    ]
   },
   "11902": {
     "name": "Martin Schindler",
     "country": "DE",
     "nickname": "The Wall",
     "image": "f57d9f70-f233-11f0-9987-f7a824897129.png",
-    "rank": 12
+    "rank": 12,
+    "tile": [
+      3,
+      8
+    ]
   },
   "30829": {
     "name": "Mike De Decker",
     "country": "BE",
     "nickname": "Real Deal",
     "image": "f5e14340-f233-11f0-8f68-e98be9e2ec48.png",
-    "rank": 35
+    "rank": 35,
+    "tile": [
+      3,
+      9
+    ]
   },
   "30843": {
     "name": "Cristo Reyes",
     "country": "ES",
     "nickname": "The Spartan",
     "image": "1690c6c0-2c62-11f1-8996-1f54684de03c.png",
-    "rank": 62
+    "rank": 62,
+    "tile": [
+      3,
+      10
+    ]
   },
   "30844": {
     "name": "Jermaine Wattimena",
     "country": "NL",
     "nickname": "The Machine Gun",
     "image": "f63ef3a0-f233-11f0-8a3d-fdaf0a5c6112.png",
-    "rank": 20
+    "rank": 20,
+    "tile": [
+      3,
+      11
+    ]
   },
   "30859": {
     "name": "Jonny Clayton",
     "country": "GB-WLS",
     "nickname": "The Ferret",
     "image": "f6647d00-f233-11f0-bdca-133e2e51708a.png",
-    "rank": 5
+    "rank": 5,
+    "tile": [
+      3,
+      12
+    ]
   },
   "30977": {
     "name": "Daniel Larsson",
@@ -331,41 +511,65 @@
     "image": "81d7c4a0-f7ec-11f1-8317-c99089a91f39.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 1
+    "nineDarters": 1,
+    "tile": [
+      3,
+      13
+    ]
   },
   "31027": {
     "name": "Richard Veenstra",
     "country": "NL",
     "nickname": "Flyers",
     "image": "f56646e0-f233-11f0-8f68-e98be9e2ec48.png",
-    "rank": 57
+    "rank": 57,
+    "tile": [
+      3,
+      14
+    ]
   },
   "31028": {
     "name": "Ritchie Edhouse",
     "country": "GB-ENG",
     "nickname": "Madhouse",
     "image": "f5c41e50-f233-11f0-9271-c5de74c014fe.png",
-    "rank": 58
+    "rank": 58,
+    "tile": [
+      3,
+      15
+    ]
   },
   "31031": {
     "name": "Jeffrey De Graaf",
     "country": "SE",
     "image": "f553a940-f233-11f0-ac11-834d30e1892a.png",
-    "rank": 40
+    "rank": 40,
+    "tile": [
+      4,
+      0
+    ]
   },
   "31041": {
     "name": "Rob Cross",
     "country": "GB-ENG",
     "nickname": "Voltage",
     "image": "f5de3600-f233-11f0-897c-cda35cd4c727.png",
-    "rank": 24
+    "rank": 24,
+    "tile": [
+      4,
+      1
+    ]
   },
   "31054": {
     "name": "Cor Dekker",
     "country": "NO",
     "nickname": "Sheriff",
     "image": "63a8b6d0-f2e1-11f0-a505-190ffc5459ee.png",
-    "rank": 80
+    "rank": 80,
+    "tile": [
+      4,
+      2
+    ]
   },
   "31157": {
     "name": "Lihao Wen",
@@ -374,21 +578,33 @@
     "image": "81d0e6d0-f7ec-11f1-9475-69d689c45d46.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      4,
+      3
+    ]
   },
   "31213": {
     "name": "Mario Vandenbogaerde",
     "country": "BE",
     "nickname": "Super Mario",
     "image": "f4610be0-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 71
+    "rank": 71,
+    "tile": [
+      4,
+      4
+    ]
   },
   "31356": {
     "name": "Danny Noppert",
     "country": "NL",
     "nickname": "The Freeze",
     "image": "7847d390-f21a-11f0-9fa0-0dd7c602545d.png",
-    "rank": 15
+    "rank": 15,
+    "tile": [
+      4,
+      5
+    ]
   },
   "31491": {
     "name": "Lisa Ashton",
@@ -397,7 +613,11 @@
     "image": "35233110-f87b-11f0-bc43-bd191c0dc453.png",
     "rank": 158,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      4,
+      6
+    ]
   },
   "31493": {
     "name": "Fallon Sherrock",
@@ -406,7 +626,11 @@
     "image": "35034d00-f87b-11f0-865f-17820d801466.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 1
+    "nineDarters": 1,
+    "tile": [
+      4,
+      7
+    ]
   },
   "31498": {
     "name": "Raymond Smith",
@@ -415,21 +639,33 @@
     "image": "daad0270-f57b-11f1-a24b-e31978f0d265.png",
     "rank": 158,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      4,
+      8
+    ]
   },
   "31501": {
     "name": "Ryan Joyce",
     "country": "GB-ENG",
     "nickname": "Relentless",
     "image": "f648b7a0-f233-11f0-b6df-51058ea1fe5e.png",
-    "rank": 27
+    "rank": 27,
+    "tile": [
+      4,
+      9
+    ]
   },
   "31502": {
     "name": "Darius Labanauskas",
     "country": "LT",
     "nickname": "Lucky D",
     "image": "16d7bad0-2c62-11f1-b69e-0bbe5227adf3.png",
-    "rank": 87
+    "rank": 87,
+    "tile": [
+      4,
+      10
+    ]
   },
   "31593": {
     "name": "Carl Wilson",
@@ -438,69 +674,109 @@
     "image": "19504090-f573-11f1-b8aa-f5b29c130af7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      4,
+      11
+    ]
   },
   "32037": {
     "name": "Ryan Searle",
     "country": "GB-ENG",
     "nickname": "Heavy Metal",
     "image": "f6071ac0-f233-11f0-828f-515099993409.png",
-    "rank": 14
+    "rank": 14,
+    "tile": [
+      4,
+      12
+    ]
   },
   "32078": {
     "name": "Bradley Brooks",
     "country": "GB-ENG",
     "nickname": "Bam Bam",
     "image": "168e07a0-2c62-11f1-b0da-37dc355bde8e.png",
-    "rank": 52
+    "rank": 52,
+    "tile": [
+      4,
+      13
+    ]
   },
   "32079": {
     "name": "Callan Rydz",
     "country": "GB-ENG",
     "nickname": "The Riot",
     "image": "f6424f00-f233-11f0-a501-53f8694d36c4.png",
-    "rank": 42
+    "rank": 42,
+    "tile": [
+      4,
+      14
+    ]
   },
   "32081": {
     "name": "Connor Scutt",
     "country": "GB-ENG",
     "nickname": "The Sniper",
     "image": "f58567a0-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 55
+    "rank": 55,
+    "tile": [
+      4,
+      15
+    ]
   },
   "32087": {
     "name": "Greg Ritchie",
     "country": "GB-SCT",
     "image": "63cae4d0-f2e1-11f0-8e5b-3301a72ac16a.png",
-    "rank": 100
+    "rank": 100,
+    "tile": [
+      5,
+      0
+    ]
   },
   "32094": {
     "name": "Madars Razma",
     "country": "LV",
     "nickname": "Latvian Razmatazz",
     "image": "f4dd67d0-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 49
+    "rank": 49,
+    "tile": [
+      5,
+      1
+    ]
   },
   "32102": {
     "name": "Luke Humphries",
     "country": "GB-ENG",
     "nickname": "Cool Hand",
     "image": "f62be0d0-f233-11f0-b703-63c53945660f.png",
-    "rank": 4
+    "rank": 4,
+    "tile": [
+      5,
+      2
+    ]
   },
   "32107": {
     "name": "Rusty-Jake Rodriguez",
     "country": "AT",
     "nickname": "RJR #3",
     "image": "16f9c1c0-2c62-11f1-8b41-1bc10bd101a4.png",
-    "rank": 118
+    "rank": 118,
+    "tile": [
+      5,
+      3
+    ]
   },
   "32627": {
     "name": "Tom Sykes",
     "country": "GB-ENG",
     "nickname": "The Castleford Tiger",
     "image": "64498ab0-f2e1-11f0-89a6-cf895119ee60.png",
-    "rank": 74
+    "rank": 74,
+    "tile": [
+      5,
+      4
+    ]
   },
   "32736": {
     "name": "Paolo Nebrida",
@@ -509,48 +785,76 @@
     "image": "ca8abc50-f573-11f1-b8aa-f5b29c130af7.png",
     "rank": 138,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      5,
+      5
+    ]
   },
   "32895": {
     "name": "Kevin Doets",
     "country": "NL",
     "nickname": "Hawk Eye",
     "image": "f50ae070-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 17
+    "rank": 17,
+    "tile": [
+      5,
+      6
+    ]
   },
   "32956": {
     "name": "Wessel Nijman",
     "country": "NL",
     "image": "f5add730-f233-11f0-be26-73a99dbbe585.png",
-    "rank": 11
+    "rank": 11,
+    "tile": [
+      5,
+      7
+    ]
   },
   "33009": {
     "name": "Lukas Wenig",
     "country": "DE",
     "nickname": "Luu",
     "image": "f4666310-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 65
+    "rank": 65,
+    "tile": [
+      5,
+      8
+    ]
   },
   "33014": {
     "name": "Niels Zonneveld",
     "country": "NL",
     "nickname": "Triple Z",
     "image": "f5607a80-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 26
+    "rank": 26,
+    "tile": [
+      5,
+      9
+    ]
   },
   "33091": {
     "name": "Gian van Veen",
     "country": "NL",
     "nickname": "The Giant",
     "image": "f5b2b930-f233-11f0-9c7f-3f5eeb7c3f65.png",
-    "rank": 2
+    "rank": 2,
+    "tile": [
+      5,
+      10
+    ]
   },
   "33144": {
     "name": "Keane Barry",
     "country": "IE",
     "nickname": "Dynamite",
     "image": "f5945bc0-f233-11f0-ac11-834d30e1892a.png",
-    "rank": 54
+    "rank": 54,
+    "tile": [
+      5,
+      11
+    ]
   },
   "33558": {
     "name": "Joe Hunt",
@@ -559,20 +863,32 @@
     "image": "78e445f0-f579-11f1-a0bb-354099ce5ae8.png",
     "rank": 84,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      5,
+      12
+    ]
   },
   "33598": {
     "name": "Darryl Pilgrim",
     "country": "GB-ENG",
     "nickname": "Mr P",
     "image": "ea1376b0-2c61-11f1-8996-1f54684de03c.png",
-    "rank": 79
+    "rank": 79,
+    "tile": [
+      5,
+      13
+    ]
   },
   "33630": {
     "name": "Maik Kuivenhoven",
     "country": "NL",
     "image": "63a5a990-f2e1-11f0-b1ca-27ea65c11a7d.png",
-    "rank": 61
+    "rank": 61,
+    "tile": [
+      5,
+      14
+    ]
   },
   "33666": {
     "name": "Ben Robb",
@@ -581,230 +897,374 @@
     "image": "ec526a50-f57c-11f1-a24b-e31978f0d265.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      5,
+      15
+    ]
   },
   "33672": {
     "name": "Ricardo Pietreczko",
     "country": "DE",
     "nickname": "Pikachu",
     "image": "f3b2ca80-f233-11f0-adbf-f569001aa27e.png",
-    "rank": 34
+    "rank": 34,
+    "tile": [
+      6,
+      0
+    ]
   },
   "33768": {
     "name": "Alexander Merkx",
     "country": "NL",
     "nickname": "The Great ",
     "image": "17190990-2c62-11f1-b590-8bde8bea5f9f.png",
-    "rank": 91
+    "rank": 91,
+    "tile": [
+      6,
+      1
+    ]
   },
   "33908": {
     "name": "Derek Coulson",
     "country": "GB-WLS",
     "nickname": "DC",
-    "image": "058706f0-f575-11f1-b8aa-f5b29c130af7.png"
+    "image": "058706f0-f575-11f1-b8aa-f5b29c130af7.png",
+    "tile": [
+      6,
+      2
+    ]
   },
   "34625": {
     "name": "Jurjen van der Velde",
     "country": "NL",
     "nickname": "-",
     "image": "631d18a0-f2e1-11f0-ba53-61c8afdeaeca.png",
-    "rank": 99
+    "rank": 99,
+    "tile": [
+      6,
+      3
+    ]
   },
   "34874": {
     "name": "Niko Springer",
     "country": "DE",
     "nickname": "Meenzer Bub",
     "image": "f54a5a70-f233-11f0-916f-9317f3943d29.png",
-    "rank": 30
+    "rank": 30,
+    "tile": [
+      6,
+      4
+    ]
   },
   "34958": {
     "name": "Daniel Klose",
     "country": "DE",
     "nickname": "Dan the man",
-    "image": "81dc3170-f7ec-11f1-ba1a-ddc861067aaa.png"
+    "image": "81dc3170-f7ec-11f1-ba1a-ddc861067aaa.png",
+    "tile": [
+      6,
+      5
+    ]
   },
   "35046": {
     "name": "Anton Ostlund",
     "country": "SE",
     "nickname": "One-Ton",
-    "image": "00e63c60-f57a-11f1-a24b-e31978f0d265.png"
+    "image": "00e63c60-f57a-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      6,
+      6
+    ]
   },
   "35168": {
     "name": "Adam Gawlas",
     "country": "CZ",
     "nickname": "Flawlas",
     "image": "6360b150-f2e1-11f0-b0b9-318ff8bc1aee.png",
-    "rank": 98
+    "rank": 98,
+    "tile": [
+      6,
+      7
+    ]
   },
   "35633": {
     "name": "Man Lok Leung",
     "country": "HK",
     "nickname": "The Challenger",
-    "image": "7cc71e10-f57c-11f1-a24b-e31978f0d265.png"
+    "image": "7cc71e10-f57c-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      6,
+      8
+    ]
   },
   "35892": {
     "name": "Jamai van den Herik",
     "country": "NL",
     "nickname": "Jamai",
-    "image": "4a8b9790-f3f7-11f1-9c66-0f262674e9b2.jpg"
+    "image": "4a8b9790-f3f7-11f1-9c66-0f262674e9b2.jpg",
+    "tile": [
+      6,
+      9
+    ]
   },
   "36287": {
     "name": "Sebastian Bialecki",
     "country": "PL",
     "nickname": "The Bolt",
     "image": "f4f29d80-f233-11f0-8f68-e98be9e2ec48.png",
-    "rank": 41
+    "rank": 41,
+    "tile": [
+      6,
+      10
+    ]
   },
   "36303": {
     "name": "Justin Hood",
     "country": "GB-ENG",
     "nickname": "The Pocket Rocket",
     "image": "f4e8b270-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 39
+    "rank": 39,
+    "tile": [
+      6,
+      11
+    ]
   },
   "36314": {
     "name": "Damon Heta",
     "country": "AU",
     "nickname": "The Heat",
     "image": "f4c3ec60-f233-11f0-8be2-5d81ca77fe21.png",
-    "rank": 22
+    "rank": 22,
+    "tile": [
+      6,
+      12
+    ]
   },
   "36373": {
     "name": "James Hurrell",
     "country": "GB-ENG",
     "nickname": "Hillbilly",
     "image": "3b90f990-2c62-11f1-8069-ed1f94464a0f.png",
-    "rank": 45
+    "rank": 45,
+    "tile": [
+      6,
+      13
+    ]
   },
   "36640": {
     "name": "Beau Greaves",
     "country": "GB-ENG",
     "nickname": "Beau & Arrow",
     "image": "63a3fbe0-f2e1-11f0-b0b9-318ff8bc1aee.png",
-    "rank": 73
+    "rank": 73,
+    "tile": [
+      6,
+      14
+    ]
   },
   "36712": {
     "name": "Scott Williams",
     "country": "GB-ENG",
     "nickname": "Shaggy",
     "image": "f5f2cf70-f233-11f0-a1f6-49664dee8666.png",
-    "rank": 51
+    "rank": 51,
+    "tile": [
+      6,
+      15
+    ]
   },
   "37010": {
     "name": "Vicky Pruim",
     "country": "SE",
-    "image": "27c30620-f574-11f1-b8aa-f5b29c130af7.png"
+    "image": "27c30620-f574-11f1-b8aa-f5b29c130af7.png",
+    "tile": [
+      7,
+      0
+    ]
   },
   "37069": {
     "name": "Lok Yin Lee",
     "country": "HK",
     "nickname": "Dragon Boy",
-    "image": "3f87bae0-f573-11f1-b8aa-f5b29c130af7.png"
+    "image": "3f87bae0-f573-11f1-b8aa-f5b29c130af7.png",
+    "tile": [
+      7,
+      1
+    ]
   },
   "37349": {
     "name": "Alan Soutar",
     "country": "GB-SCT",
     "nickname": "Soots",
     "image": "f53a06c0-f233-11f0-a60f-19bb93e6fb80.png",
-    "rank": 56
+    "rank": 56,
+    "tile": [
+      7,
+      2
+    ]
   },
   "37400": {
     "name": "Jose Marques",
     "country": "PT",
     "nickname": "The Crown",
-    "image": "25c76390-f57c-11f1-a24b-e31978f0d265.png"
+    "image": "25c76390-f57c-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      7,
+      3
+    ]
   },
   "38149": {
     "name": "Owen Bates",
     "country": "GB-ENG",
     "nickname": "N/A",
     "image": "63478400-f2e1-11f0-9690-1f9ade26b30d.png",
-    "rank": 96
+    "rank": 96,
+    "tile": [
+      7,
+      4
+    ]
   },
   "38159": {
     "name": "Cam Crabtree",
     "country": "GB-ENG",
     "nickname": "Shazam",
     "image": "f5917590-f233-11f0-ac53-417814447ebc.png",
-    "rank": 67
+    "rank": 67,
+    "tile": [
+      7,
+      5
+    ]
   },
   "38279": {
     "name": "Charlie Manby",
     "country": "GB-ENG",
     "nickname": "Champagne",
     "image": "637ee7b0-f2e1-11f0-9f4c-c146c3fd8f26.png",
-    "rank": 78
+    "rank": 78,
+    "tile": [
+      7,
+      6
+    ]
   },
   "38498": {
     "name": "Tommy Morris",
     "country": "GB-ENG",
     "nickname": "The Gun",
-    "image": "9217dfe0-f56b-11f1-86b4-85f0392ec1d1.png"
+    "image": "9217dfe0-f56b-11f1-86b4-85f0392ec1d1.png",
+    "tile": [
+      7,
+      7
+    ]
   },
   "38552": {
     "name": "Josh Rock",
     "country": "GB-NIR",
     "nickname": "Rocky",
     "image": "f5db4fd0-f233-11f0-a60f-19bb93e6fb80.png",
-    "rank": 13
+    "rank": 13,
+    "tile": [
+      7,
+      8
+    ]
   },
   "39583": {
     "name": "Andras Borbely",
     "country": "HU",
-    "image": "b4f6ff10-f579-11f1-a24b-e31978f0d265.png"
+    "image": "b4f6ff10-f579-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      7,
+      9
+    ]
   },
   "39658": {
     "name": "Mal Cuming",
     "country": "AU",
     "nickname": "The Bull",
-    "image": "ab8eb7d0-f572-11f1-b8aa-f5b29c130af7.png"
+    "image": "ab8eb7d0-f572-11f1-b8aa-f5b29c130af7.png",
+    "tile": [
+      7,
+      10
+    ]
   },
   "39687": {
     "name": "Henry Coates",
     "country": "GB-ENG",
     "nickname": "Triple H",
-    "image": "fbd0e570-f57b-11f1-a24b-e31978f0d265.png"
+    "image": "fbd0e570-f57b-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      7,
+      11
+    ]
   },
   "39689": {
     "name": "David Fidler",
     "country": "CZ",
     "nickname": "Watermelon",
-    "image": "f219bbe0-f569-11f1-9139-4b9657a68d4f.png"
+    "image": "f219bbe0-f569-11f1-9139-4b9657a68d4f.png",
+    "tile": [
+      7,
+      12
+    ]
   },
   "40395": {
     "name": "Dawid Herberg",
     "country": "PL",
     "nickname": "Big Win",
-    "image": "81bc9b80-f7ec-11f1-9cbc-71a467e7f98b.png"
+    "image": "81bc9b80-f7ec-11f1-9cbc-71a467e7f98b.png",
+    "tile": [
+      7,
+      13
+    ]
   },
   "40676": {
     "name": "Luke Littler",
     "country": "GB-ENG",
     "nickname": "The Nuke",
     "image": "7843dbf0-f21a-11f0-a2b2-337f630ef140.png",
-    "rank": 1
+    "rank": 1,
+    "tile": [
+      7,
+      14
+    ]
   },
   "41158": {
     "name": "Paul Krohne",
-    "country": "DE"
+    "country": "DE",
+    "tile": [
+      7,
+      15
+    ]
   },
   "41371": {
     "name": "Brayden Hall",
     "country": "CA",
     "nickname": "Bullshark",
-    "image": "94676570-f57c-11f1-a24b-e31978f0d265.png"
+    "image": "94676570-f57c-11f1-a24b-e31978f0d265.png",
+    "tile": [
+      8,
+      0
+    ]
   },
   "41742": {
     "name": "Leon Weber",
     "country": "DE",
     "image": "64d94790-f2e1-11f0-83f7-a58a2951a996.png",
-    "rank": 92
+    "rank": 92,
+    "tile": [
+      8,
+      1
+    ]
   },
   "42063": {
     "name": "Ryuta Arihara",
     "country": "JP",
     "nickname": "Allty",
-    "image": "03c5f1a0-f557-11f1-940f-158f3a17d5ba.png"
+    "image": "03c5f1a0-f557-11f1-940f-158f3a17d5ba.png",
+    "tile": [
+      8,
+      2
+    ]
   },
   "42633": {
     "name": "Gemma Hayter",
@@ -812,7 +1272,11 @@
     "image": "351a7e80-f87b-11f0-b441-3d6059df19cc.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      3
+    ]
   },
   "43097": {
     "name": "Adam Sevada",
@@ -821,7 +1285,11 @@
     "image": "609c2a00-f572-11f1-b8aa-f5b29c130af7.png",
     "rank": 158,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      4
+    ]
   },
   "43235": {
     "name": "Brody Klinge",
@@ -829,14 +1297,22 @@
     "image": "2f3d23e0-f7ea-11f1-9866-1b59cbe83a96.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      5
+    ]
   },
   "43829": {
     "name": "Tom Bissell",
     "country": "GB-ENG",
     "nickname": "Bizzness",
     "image": "643d2ea0-f2e1-11f0-a505-190ffc5459ee.png",
-    "rank": 76
+    "rank": 76,
+    "tile": [
+      8,
+      6
+    ]
   },
   "44684": {
     "name": "Stef Kosters",
@@ -844,7 +1320,11 @@
     "image": "f3ca25d0-f7ec-11f1-97a8-e7870ebff0f2.png",
     "rank": 230,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      7
+    ]
   },
   "45904": {
     "name": "Jack Drayton",
@@ -853,7 +1333,11 @@
     "image": "83419960-f571-11f1-bc01-7328ca78d682.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      8
+    ]
   },
   "46095": {
     "name": "Jesus Salate",
@@ -862,7 +1346,11 @@
     "image": "ae8dff00-f57b-11f1-a24b-e31978f0d265.png",
     "rank": 228,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      9
+    ]
   },
   "46707": {
     "name": "David Munyua",
@@ -871,7 +1359,11 @@
     "image": "bd160c30-f57a-11f1-a24b-e31978f0d265.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      10
+    ]
   },
   "47144": {
     "name": "Motomu Sakai",
@@ -880,7 +1372,11 @@
     "image": "00301650-f57b-11f1-a24b-e31978f0d265.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      11
+    ]
   },
   "47320": {
     "name": "Archie Self",
@@ -889,7 +1385,11 @@
     "image": "d8cd30d0-f579-11f1-a24b-e31978f0d265.png",
     "rank": 151,
     "titles": 0,
-    "nineDarters": 1
+    "nineDarters": 1,
+    "tile": [
+      8,
+      12
+    ]
   },
   "49046": {
     "name": "Kaya Baysal",
@@ -898,7 +1398,11 @@
     "image": "234705d0-f572-11f1-b8aa-f5b29c130af7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      13
+    ]
   },
   "49727": {
     "name": "Rudie van Staden",
@@ -907,7 +1411,11 @@
     "image": "4c2ce830-f57b-11f1-a24b-e31978f0d265.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      14
+    ]
   },
   "49728": {
     "name": "Kam Weng Cheng",
@@ -916,6 +1424,10 @@
     "image": "d9b1efb0-f572-11f1-b8aa-f5b29c130af7.png",
     "rank": null,
     "titles": 0,
-    "nineDarters": 0
+    "nineDarters": 0,
+    "tile": [
+      8,
+      15
+    ]
   }
 }

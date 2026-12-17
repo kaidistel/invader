@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const seed = require('./darts/fixtures.json');
 const ROOT=__dirname;
 (async()=>{
-  const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+  const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp'};
   const server=http.createServer(async(req,res)=>{
     const u=new URL(req.url,'http://localhost');let name=path.resolve(ROOT,'.'+u.pathname);
     if(!name.startsWith(ROOT+path.sep))return res.writeHead(403).end();
@@ -74,11 +74,28 @@ const ROOT=__dirname;
     await page.getByRole('button',{name:'Spieler',exact:true}).click();
     await page.getByText('128 von 128 Spielern').waitFor();
     assert.equal(await page.locator('.roster-card').count(),128);
+    assert.equal(await page.locator('.roster-card .portrait-tile').count(),128);
+    const decoded=await page.locator('.roster-card .portrait-tile').evaluateAll(async tiles=>{
+      const urls=new Set(tiles.map(tile=>getComputedStyle(tile).backgroundImage.match(/url\("(.*)"\)/)?.[1]).filter(Boolean));
+      await Promise.all([...urls].map(async url=>{const img=new Image();img.src=url;await img.decode();if(img.naturalWidth!==448||img.naturalHeight!==448)throw Error('Incorrect portrait sheet dimensions');}));
+      return {unique:[...new Set(tiles.map(tile=>tile.dataset.portrait))].length,files:urls.size};
+    });
+    assert.deepEqual(decoded,{unique:128,files:8});
+
     await page.getByRole('searchbox').fill('Schottland');
     assert(await page.locator('.roster-card').count()>0);
     assert(await page.locator('.roster-card').count()<128);
     await page.getByRole('button',{name:'Spielplan',exact:true}).click();
-
+    for(const width of [320,360,390,430]){
+      await page.setViewportSize({width,height:730});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+      assert((await page.getByRole('button',{name:'Rangliste',exact:true}).boundingBox()).height>=44);
+      await page.getByRole('button',{name:/Details: Mensur/}).click();
+      assert.equal(await page.locator('#dialog').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+      assert.equal(await page.locator('#dialog').evaluate(e=>e.getBoundingClientRect().width),width);
+      await page.getByRole('button',{name:'Schließen',exact:true}).click();
+    }
+    await page.setViewportSize({width:375,height:812});
     await page.getByRole('button',{name:/Tippen: Mensur/}).click();
     await page.getByLabel('E-Mail').fill(user.email);
     await page.getByLabel('Passwort').fill('test-password');

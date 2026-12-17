@@ -4,6 +4,20 @@ import {playerIndex,countryName,estimateThrow,normalizePlayer,photoFor,summarize
 const seed=JSON.parse(await readFile(new URL('./darts/fixtures.json',import.meta.url)));
 const roster=playerIndex(JSON.parse(await readFile(new URL('./darts/players.json',import.meta.url))));
 assert.equal(roster.size,128);
+const slots=new Set(), sheets=new Set();
+for(const p of roster.values()){
+ assert(p.tile?.length===2,p.name);
+ const slot=p.tile.join(':');assert(!slots.has(slot),p.name);slots.add(slot);
+ const url=photoFor(p);assert(url?.startsWith('./art/portraits/'),p.name);
+ sheets.add(url);
+}
+for (const sheet of sheets){
+ const file=await readFile(new URL('./darts/'+sheet.slice(2),import.meta.url));
+ assert(file.length>1024,sheet);
+ assert.equal(file.subarray(8,12).toString(),'WEBP');
+}
+assert.equal(sheets.size,8);
+
 for(const m of seed.filter(m=>m.round_no===1))for(const name of [m.home_seed,m.away_seed]){
  const p=roster.get(normalizePlayer(name));assert(p,name);assert(countryName(p.country),p.country);assert(photoFor(p),name);
  await access(new URL('./darts/art/flags/'+p.country.toLowerCase()+'.svg',import.meta.url));
