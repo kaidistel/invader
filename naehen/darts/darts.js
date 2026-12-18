@@ -9,6 +9,13 @@ const el = (tag, text, cls) => {
   return node;
 };
 const many = (tag, cls, ...children) => {const node=el(tag,undefined,cls);node.append(...children);return node;};
+const tipName = (player, tag='span') => {
+  const name=el(tag,player.nickname,'tip-name');
+  if(player.identity_label && player.identity_label.toLocaleLowerCase('de')!==player.nickname.toLocaleLowerCase('de')){
+    name.append(document.createTextNode(' '),el('small','('+player.identity_label+')','tip-identity'));
+  }
+  return name;
+};
 const button = (label, fn, cls='outline') => {const b=el('button',label,'button '+cls);b.type='button';b.addEventListener('click',fn);return b;};
 const notify = msg => {$('#flash').textContent=msg;$('#flash').hidden=!msg;};
 const dialog = $('#dialog');
@@ -91,7 +98,7 @@ function join(cb){
   if(!backend){notify('Teilnahme aktuell nicht verfügbar.');return;}
   const form=stack(), input=el('input'), msg=formMessage(), submit=el('button','Profil speichern','button primary');
   input.required=true;input.minLength=2;input.maxLength=24;input.autocomplete='nickname';input.value=profile?.nickname || String(user.user_metadata?.username || '').slice(0,24);
-  form.append(el('p','In der Rangliste stehen dein Spitzname und deine Punktzahl. Deine Tipps bleiben bis zum jeweiligen Sessionstart privat; danach sehen angemeldete NÄHEN-Nutzer deinen Spitznamen und deine Tipps.'),many('label','',document.createTextNode('Spitzname'),input),msg,submit);
+  form.append(el('p','Deinen Spitznamen kannst du jederzeit ändern. Ein fester Erkennungsname bleibt daneben stehen, wenn einer hinterlegt ist. Deine Tipps bleiben bis zum jeweiligen Sessionstart privat.'),many('label','',document.createTextNode('Spitzname'),input),msg,submit);
   openDialog('Dein Tippspiel-Profil',form);
   form.addEventListener('submit',async e=>{
     e.preventDefault();const nickname=input.value.trim(),uid=user?.id;
@@ -99,8 +106,8 @@ function join(cb){
     submit.disabled=true;
     try{
       const payload={nickname};
-      const result=profile ? await table('players').update(payload).eq('user_id',uid).select('nickname').single()
-        : await table('players').insert(payload).select('nickname').single();
+      const result=profile ? await table('players').update(payload).eq('user_id',uid).select('nickname,identity_label').single()
+        : await table('players').insert(payload).select('nickname,identity_label').single();
       if(result.error) throw result.error;
       if(user?.id!==uid)return;
       profile=result.data;dialog.close();notify('Dein Tippspiel-Profil ist gespeichert.');
@@ -256,7 +263,7 @@ async function openSessionTips(stamp){
   try{
     const rows=[];
     for(let offset=0;;offset+=250){
-      const result=await table('tips').select('match_id,home_score,away_score,player:darts27_players(nickname)')
+      const result=await table('tips').select('match_id,home_score,away_score,player:darts27_players(nickname,identity_label)')
         .in('match_id',session.map(m=>m.id)).order('match_id').order('user_id').range(offset,offset+249);
       if(result.error)throw result.error;
       if(!dialog.open||!content.isConnected||user?.id!==uid)return;
@@ -268,7 +275,7 @@ async function openSessionTips(stamp){
         .sort((a,b)=>a.player.nickname.localeCompare(b.player.nickname,'de'));
       const label=el('h3',(m.home||'Spieler 1')+' – '+(m.away||'Spieler 2'));
       return many('section','session-tip-match',label,
-        picks.length ? many('ul','session-tip-list',...picks.map(t=>many('li','',el('span',t.player.nickname),el('b',t.home_score+':'+t.away_score))))
+        picks.length ? many('ul','session-tip-list',...picks.map(t=>many('li','',tipName(t.player),el('b',t.home_score+':'+t.away_score))))
           : el('p','Keine Tipps abgegeben.','detail-note'));
     });
     content.replaceChildren(el('p','Satzstände in der Reihenfolge der angezeigten Spieler.','detail-note'),...sections);
@@ -308,7 +315,7 @@ function listRanks(){
   const sorted=[...rankings].sort((a,b)=>b.points-a.points||b.exact-a.exact||a.nickname.localeCompare(b.nickname,'de'));
   const body=many('tbody','',...sorted.map((r,i)=>{
     const key=r.points+':'+r.exact;if(key!==prev){rank=i+1;prev=key;}
-    return many('tr',r.user_id===user?.id?'you':'',...[rank,r.nickname,r.exact,r.points].map(x=>el('td',x)));
+    return many('tr',r.user_id===user?.id?'you':'',el('td',rank),tipName(r,'td'),el('td',r.exact),el('td',r.points));
   }));
   return many('table','standings',head,body);
 }
@@ -319,7 +326,7 @@ function render(){
   $('#view-heading').textContent={matches:'Spielplan',mine:'Meine Tipps',standings:'Rangliste',players:'Spieler'}[active];
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===active));
   $('#auth-button').textContent=user?'Abmelden':'Anmelden';
-  $('#player-title').textContent=profile?.nickname||(user?'Profil einrichten':'Dein NÄHEN-Login');
+  $('#player-title').replaceChildren(profile?tipName(profile):document.createTextNode(user?'Profil einrichten':'Dein NÄHEN-Login'));
   $('#player-info').textContent=profile ? (own.size===1?'1 gespeicherter Tipp':own.size+' gespeicherte Tipps') : 'Mit deinem bestehenden Konto tippen. Kein neues Passwort, keine Einsätze.';
   $('#player-button').textContent=profile?'Spitzname ändern':user?'Teilnehmen':'Einloggen';
   const next=[...data].sort(playingOrder).find(x=>x.starts_at&&Date.parse(x.starts_at)>Date.now());
@@ -337,7 +344,7 @@ function render(){
 }
 async function refreshRanks(uid){
   if(!api||!uid||!backend)return;
-  try {const r=await table('standings').select('user_id,nickname,points,exact');if(!r.error&&user?.id===uid){rankings=r.data; if(active==='standings'&&!dialog.open)render();}} catch {}
+  try {const r=await table('standings').select('user_id,nickname,points,exact,identity_label');if(!r.error&&user?.id===uid){rankings=r.data; if(active==='standings'&&!dialog.open)render();}} catch {}
 }
 async function refreshAll(explicit){
   const token=++loadToken;
@@ -350,9 +357,9 @@ async function refreshAll(explicit){
       if(!r.error&&r.data.length===127){fixtureRows=r.data;boardOk=true;}
       if(boardOk&&nextUser){
         const id=nextUser.id, result=await Promise.all([
-          table('players').select('nickname').eq('user_id',id).maybeSingle(),
+          table('players').select('nickname,identity_label').eq('user_id',id).maybeSingle(),
           table('tips').select('match_id,home_score,away_score').eq('user_id',id),
-          table('standings').select('user_id,nickname,points,exact')
+          table('standings').select('user_id,nickname,points,exact,identity_label')
         ]);
         if(result.some(q=>q.error)) throw Error('account data');
         p=result[0].data;saved=result[1].data;boardRanks=result[2].data;

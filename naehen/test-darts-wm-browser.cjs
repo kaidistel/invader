@@ -48,17 +48,17 @@ const ROOT=__dirname;
       if(url.pathname==='/auth/v1/logout')return send({});
       if(url.pathname.endsWith('/darts27_matches'))return send(seed);
       if(url.pathname.endsWith('/darts27_players')){
-        if(method==='POST'||method==='PATCH'){nick=req.postDataJSON().nickname;return send({nickname:nick});}
-        return send(nick?[{nickname:nick}]:[]);
+        if(method==='POST'||method==='PATCH'){nick=req.postDataJSON().nickname;return send({nickname:nick,identity_label:'Kai'});}
+        return send(nick?[{nickname:nick,identity_label:'Kai'}]:[]);
       }
-      if(url.pathname.endsWith('/darts27_standings'))return send(nick?[{user_id:uid,nickname:nick,points:0,exact:0}]:[]);
+      if(url.pathname.endsWith('/darts27_standings'))return send(nick?[{user_id:uid,nickname:nick,points:0,exact:0,identity_label:'Kai'}]:[]);
       if(url.pathname.endsWith('/darts27_tips')){
-        if(url.searchParams.get('select')?.includes('player:darts27_players(nickname)')){
+        if(url.searchParams.get('select')?.includes('player:darts27_players(nickname,identity_label)')){
           revealQueries++;
           assert.equal(url.searchParams.get('match_id'),'in.(36,20,47,45)');
-          return send([{match_id:36,home_score:3,away_score:2,player:{nickname:'Nähfan'}},
-            {match_id:36,home_score:1,away_score:3,player:{nickname:'Checkout'}},
-            {match_id:45,home_score:3,away_score:0,player:{nickname:'Checkout'}}]);
+          return send([{match_id:36,home_score:3,away_score:2,player:{nickname:'Nähfan',identity_label:'Kai'}},
+            {match_id:36,home_score:1,away_score:3,player:{nickname:'Checkout',identity_label:'Knasti'}},
+            {match_id:45,home_score:3,away_score:0,player:{nickname:'Checkout',identity_label:'Knasti'}}]);
         }
         if(method==='POST'){let t=req.postDataJSON();tips=[t];return send(t);}
         if(method==='PATCH'){tips[0]={...tips[0],...req.postDataJSON()};return send(tips[0]);}
@@ -126,7 +126,7 @@ const ROOT=__dirname;
     await page.locator('[data-match="36"] .pick-score').filter({hasText:/^2$/}).waitFor();
     assert.deepEqual(await page.locator('[data-match="36"] .pick-score').allTextContents(),['3','2']);
     await page.getByRole('button',{name:'Rangliste',exact:true}).click();
-    await page.getByRole('cell',{name:'Nähfan'}).waitFor();
+    await page.getByRole('cell',{name:'Nähfan (Kai)'}).waitFor();
     await page.reload();
     await page.getByRole('button',{name:'Abmelden',exact:true}).waitFor();
     await page.getByRole('button',{name:'Meine Tipps',exact:true}).click();
@@ -143,9 +143,10 @@ const ROOT=__dirname;
     await page.setViewportSize({width:320,height:730});
     await afternoon.getByRole('button',{name:/Alle Tipps/}).click();
     const revealDialog=page.getByRole('dialog',{name:/Session-Tipps/});
-    await revealDialog.getByText('Checkout',{exact:true}).first().waitFor();
+    await revealDialog.getByText('(Knasti)',{exact:true}).first().waitFor();
     assert.equal(await revealDialog.locator('.session-tip-match').count(),4);
-    assert.equal(await revealDialog.getByText('Nähfan',{exact:true}).count(),1);
+    assert.equal(await revealDialog.getByText('(Kai)',{exact:true}).count(),1);
+    assert.equal(await revealDialog.getByText('(Knasti)',{exact:true}).count(),2);
     assert.equal(await revealDialog.getByText('1:3',{exact:true}).count(),1);
     assert.equal(await revealDialog.getByText('Keine Tipps abgegeben.').count(),2);
     assert.equal(await revealDialog.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
