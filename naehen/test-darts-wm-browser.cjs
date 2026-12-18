@@ -68,6 +68,13 @@ const ROOT=__dirname;
     });
     await page.clock.setFixedTime(new Date('2026-12-17T12:15:00Z'));
     await page.goto(base+'/darts/');try { await page.getByRole('button',{name:/Tippen: Mensur/}).waitFor(); } catch(e) { console.error(errors, (await page.locator('body').innerText()).slice(0,2000)); throw e; }
+    assert.equal(await page.locator('#round').count(),0);
+    const second=page.getByRole('region',{name:'2. Runde',exact:true});
+    await second.getByRole('button',{name:/Tippen: Jermaine Wattimena.*Ricky Evans/}).waitFor();
+    for(const [clock,ids] of [['13:30',['67','78','70','66']],['20:00',['68','69','65','76']]]){
+      const session=second.locator('.session').filter({has:page.locator('.session-title strong').filter({hasText:clock})});
+      assert.deepEqual(await session.locator('[data-match]').evaluateAll(els=>els.map(e=>e.dataset.match)),ids);
+    }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
     if(process.env.DARTS_SCREENSHOT)await page.screenshot({path:process.env.DARTS_SCREENSHOT,fullPage:false});
     await page.getByRole('button',{name:/Details: Mensur/}).click();

@@ -318,8 +318,8 @@
     "away_from": null,
     "starts_at": "2026-12-17T19:00:00Z",
     "session_order": 2,
-    "home_score": null,
-    "away_score": null
+    "home_score": 3,
+    "away_score": 0
   },
   {
     "id": 24,
@@ -332,8 +332,8 @@
     "away_from": null,
     "starts_at": "2026-12-17T19:00:00Z",
     "session_order": 4,
-    "home_score": null,
-    "away_score": null
+    "home_score": 3,
+    "away_score": 0
   },
   {
     "id": 25,
@@ -904,8 +904,8 @@
     "away_seed": null,
     "home_from": 1,
     "away_from": 2,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T19:00:00Z",
+    "session_order": 3,
     "home_score": null,
     "away_score": null
   },
@@ -918,8 +918,8 @@
     "away_seed": null,
     "home_from": 3,
     "away_from": 4,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T12:30:00Z",
+    "session_order": 4,
     "home_score": null,
     "away_score": null
   },
@@ -932,8 +932,8 @@
     "away_seed": null,
     "home_from": 5,
     "away_from": 6,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T12:30:00Z",
+    "session_order": 1,
     "home_score": null,
     "away_score": null
   },
@@ -946,8 +946,8 @@
     "away_seed": null,
     "home_from": 7,
     "away_from": 8,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T19:00:00Z",
+    "session_order": 1,
     "home_score": null,
     "away_score": null
   },
@@ -960,8 +960,8 @@
     "away_seed": null,
     "home_from": 9,
     "away_from": 10,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T19:00:00Z",
+    "session_order": 2,
     "home_score": null,
     "away_score": null
   },
@@ -974,8 +974,8 @@
     "away_seed": null,
     "home_from": 11,
     "away_from": 12,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T12:30:00Z",
+    "session_order": 3,
     "home_score": null,
     "away_score": null
   },
@@ -1058,8 +1058,8 @@
     "away_seed": null,
     "home_from": 23,
     "away_from": 24,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T19:00:00Z",
+    "session_order": 4,
     "home_score": null,
     "away_score": null
   },
@@ -1086,8 +1086,8 @@
     "away_seed": null,
     "home_from": 27,
     "away_from": 28,
-    "starts_at": null,
-    "session_order": null,
+    "starts_at": "2026-12-20T12:30:00Z",
+    "session_order": 2,
     "home_score": null,
     "away_score": null
   },

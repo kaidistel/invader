@@ -207,3 +207,8 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:600px){.session-tip-button{min-height:44px}}
 
 .tip-identity{font-size:.77em;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+
+#filters{grid-template-columns:minmax(0,240px)}
+.round-group + .round-group{margin-top:24px}
+.round-heading{margin:18px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--lime);font:800 clamp(24px,4vw,32px)/1.05 var(--head)}
+.round-group .session:first-of-type{margin-top:10px}

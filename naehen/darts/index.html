@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./darts.css?v=6">
+  <link rel="stylesheet" href="./darts.css?v=7">
   <script defer src="../config.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
-  <script type="module" src="./darts.js?v=6"></script>
+  <script type="module" src="./darts.js?v=7"></script>
 </head>
 <body>
   <header class="topbar"><div class="wrap masthead">
@@ -58,7 +58,7 @@
           <button type="button" data-tab="standings" aria-pressed="false">Rangliste</button>
           <button type="button" data-tab="players" aria-pressed="false">Spieler</button>
         </nav>
-        <div id="filters" class="filters"><label>Runde <select id="round"></select></label><label>Anzeige <select id="state"><option value="upcoming">Anstehend</option><option value="all">Alle Spiele</option><option value="closed">Gestartete Sessions</option><option value="finished">Ergebnisse</option></select></label></div>
+        <div id="filters" class="filters"><label>Anzeige <select id="state"><option value="upcoming">Anstehend</option><option value="all">Alle Spiele</option><option value="closed">Gestartete Sessions</option><option value="finished">Ergebnisse</option></select></label></div>
         <div id="player-filters" class="filters roster-filter" hidden><label>Spieler suchen <input id="player-query" type="search" placeholder="Name oder Land"></label></div>
         <div id="content" class="content" aria-busy="true"><div class="empty">Spielplan wird geladen …</div></div>
       </div>
