@@ -212,3 +212,6 @@ body:has(dialog[open]){overflow:hidden}
 .round-group + .round-group{margin-top:24px}
 .round-heading{margin:18px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--lime);font:800 clamp(24px,4vw,32px)/1.05 var(--head)}
 .round-group .session:first-of-type{margin-top:10px}
+
+.standings-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:.22rem .65rem;margin:0 0 .75rem;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.7rem;font-size:.92rem;color:var(--muted);overflow-wrap:anywhere}
+.standings-result strong{color:var(--ink);font-weight:750}

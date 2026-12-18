@@ -38,7 +38,7 @@ const ROOT=__dirname;
     await page.route(/images\.gc\.pdcservices\.co\.uk|cosmodarts\.jp/,r=>r.abort());
 
     const jwt='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'+Buffer.from(JSON.stringify({sub:uid,exp:4102444800})).toString('base64url')+'.dummy';
-    let nick=null, tips=[], revealQueries=0;
+    let nick=null, tips=[], revealQueries=0, boardPoints=0, latest=null;
     await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\//,r=>r.fulfill({contentType:'text/javascript',path:process.env.SUPABASE_BUNDLE || '/tmp/darts-supa-umd.js'}));
     await page.route(/hcnpgqfkeqxuihhxvnwl\.supabase\.co/,async route=>{
       const req=route.request(), url=new URL(req.url()), method=req.method();
@@ -46,12 +46,17 @@ const ROOT=__dirname;
       if(url.pathname==='/auth/v1/token')return send({user,access_token:jwt,refresh_token:'test-refresh',expires_in:3600,token_type:'bearer'});
       if(url.pathname==='/auth/v1/user')return send(user);
       if(url.pathname==='/auth/v1/logout')return send({});
-      if(url.pathname.endsWith('/darts27_matches'))return send(seed);
+      if(url.pathname.endsWith('/darts27_matches'))return send(
+        url.searchParams.get('select')?.startsWith('id,round_no') ?
+          seed.map(m=>({...m,home_score:m.id===latest?.id?latest.home_score:null,away_score:m.id===latest?.id?latest.away_score:null})) : seed
+      );
       if(url.pathname.endsWith('/darts27_players')){
         if(method==='POST'||method==='PATCH'){nick=req.postDataJSON().nickname;return send({nickname:nick,identity_label:'Kai'});}
         return send(nick?[{nickname:nick,identity_label:'Kai'}]:[]);
       }
-      if(url.pathname.endsWith('/darts27_standings'))return send(nick?[{user_id:uid,nickname:nick,points:0,exact:0,identity_label:'Kai'}]:[]);
+      if(url.pathname.endsWith('/darts27_standings'))return send(
+        nick?[{user_id:uid,nickname:nick,points:boardPoints,exact:0,identity_label:'Kai'}]:[]
+      );
       if(url.pathname.endsWith('/darts27_tips')){
         if(url.searchParams.get('select')?.includes('player:darts27_players(nickname,identity_label)')){
           revealQueries++;
@@ -134,6 +139,19 @@ const ROOT=__dirname;
     assert.deepEqual(await page.locator('[data-match="36"] .pick-score').allTextContents(),['3','2']);
     await page.getByRole('button',{name:'Rangliste',exact:true}).click();
     await page.getByRole('cell',{name:'Nähfan (Kai)'}).waitFor();
+    await page.getByText('Noch kein Spiel gewertet.').waitFor();
+    await page.waitForTimeout(100);
+    boardPoints=3;
+    latest={id:36,home_score:3,away_score:2};
+    await page.clock.setFixedTime(new Date('2026-12-17T13:30:01Z'));
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.getByText('Letztes gewertetes Spiel').waitFor();
+    await page.getByText('Mensur Suljovic 3:2 Stef Kosters',{exact:true}).waitFor();
+    await page.locator('.standings tbody').getByRole('cell',{name:'3',exact:true}).waitFor();
+    await page.setViewportSize({width:320,height:730});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+
+    await page.clock.setFixedTime(new Date('2026-12-17T12:15:00Z'));
     await page.reload();
     await page.getByRole('button',{name:'Abmelden',exact:true}).waitFor();
     await page.getByRole('button',{name:'Meine Tipps',exact:true}).click();

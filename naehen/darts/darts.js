@@ -27,7 +27,7 @@ const cfg=window.NAEHEN_CONFIG;
 const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 let roster=new Map(), latestOfficials=new Map();
 const rosterReady=fetch('./players.json?v=4').then(r=>r.ok?r.json():{}).then(d=>{roster=playerIndex(d);}).catch(()=>{});
-let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
+let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], rankSnapshot=null, profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
 const when = stamp => dateFormat({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp))+' Uhr';
 const table = (name) => api.from('darts27_'+name);
@@ -318,6 +318,13 @@ function listMatches(rows) {
   }
   return fragment;
 }
+function renderRanks(target){
+  const m=rankSnapshot?.latest;
+  const marker=m?.home&&m?.away
+    ? many('p','standings-result',el('span','Letztes gewertetes Spiel'),el('strong',m.home+' '+m.home_score+':'+m.away_score+' '+m.away))
+    : rankSnapshot&&!m ? el('p',rankSnapshot.resultsUnavailable?'Wertungsstand gerade nicht verfügbar.':'Noch kein Spiel gewertet.','standings-result') : null;
+  target.replaceChildren(...(marker?[marker]:[]),listRanks());
+}
 function listRanks(){
   if(!rankings.length)return el('p','Noch niemand ist in die Rangliste eingestiegen.','empty');
   const head=many('thead','',many('tr','',...['Platz','Name','Exakt','Punkte'].map(x=>el('th',x))));
@@ -346,20 +353,44 @@ function render(){
   if(active!=='matches' && (!user || !backend)){
     target.replaceChildren(many('div','empty',el('p',!backend?'Dieser Bereich ist gerade nicht verbunden.':'Melde dich mit deinem NÄHEN-Konto an.'),...(!user&&backend?[button('Anmelden',()=>showLogin())]:[])));return;
   }
-  if(active==='standings'){target.replaceChildren(listRanks());return;}
+  if(active==='standings'){renderRanks(target);return;}
   const state=$('#state').value, now=Date.now();
   const rows=active==='mine' ? data.filter(row=>own.has(row.id)) : data.filter(row=>
     (state==='all' || (state==='closed'?sessionStarted(row.starts_at,now):state==='finished'?row.home_score!=null || officialScores.get(row.id)?.final:row.home_score==null && !officialScores.get(row.id)?.final)));
   target.replaceChildren(listMatches(rows));
 }
+const confirmedMatchSignature=rows=>JSON.stringify(rows.filter(m=>m.home_score!=null&&m.away_score!=null)
+  .map(m=>[m.id,m.starts_at,m.session_order,m.home_score,m.away_score]));
+async function readRankSnapshot(){
+  const scoreRows=()=>table('matches').select('id,round_no,slot,starts_at,session_order,home_seed,away_seed,home_from,away_from,home_score,away_score').order('id');
+  const startedAt=new Date().toISOString();
+  const before=await scoreRows();
+  const rank=await table('standings').select('user_id,nickname,points,exact,identity_label');
+  if(rank.error)return rank;
+  const after=await scoreRows();
+  if(before.error||after.error||before.data.length!==127||after.data.length!==127)
+    return {data:{standings:rank.data,latest:null,checked_at:startedAt,resultsUnavailable:true}};
+  // Don't label a new result as included if it arrived while the ranks were loading.
+  if(confirmedMatchSignature(before.data)!==confirmedMatchSignature(after.data))
+    return {data:null};
+  const checkedAt=new Date();
+  const latest=resolveMatches(before.data).filter(m=>m.starts_at&&Date.parse(m.starts_at)<=checkedAt.getTime()
+    &&m.home_score!=null&&m.away_score!=null&&m.home&&m.away).sort(playingOrder).at(-1)??null;
+  return {data:{standings:rank.data,latest,checked_at:startedAt}};
+}
+function applyRanks(snapshot){
+  if(!Array.isArray(snapshot?.standings))return;
+  if(rankSnapshot && Date.parse(snapshot.checked_at)<Date.parse(rankSnapshot.checked_at))return;
+  rankSnapshot=snapshot;rankings=snapshot.standings;
+}
 async function refreshRanks(uid){
   if(!api||!uid||!backend)return;
-  try {const r=await table('standings').select('user_id,nickname,points,exact,identity_label');if(!r.error&&user?.id===uid){rankings=r.data; if(active==='standings'&&!dialog.open)render();}} catch {}
+  try {const r=await readRankSnapshot();if(!r.error&&user?.id===uid){applyRanks(r.data); if(active==='standings'&&!dialog.open)render();}} catch {}
 }
 async function refreshAll(explicit){
   const token=++loadToken;
   await rosterReady;
-  let nextUser=explicit, fixtureRows=null, boardOk=false, p=null, saved=[], boardRanks=[];
+  let nextUser=explicit, fixtureRows=null, boardOk=false, p=null, saved=[], boardRanks=null;
   if(api){
     if(nextUser===undefined) {try{const result=await api.auth.getSession();nextUser=result.data?.session?.user||null;}catch{nextUser=null;}}
     try {
@@ -369,7 +400,7 @@ async function refreshAll(explicit){
         const id=nextUser.id, result=await Promise.all([
           table('players').select('nickname,identity_label').eq('user_id',id).maybeSingle(),
           table('tips').select('match_id,home_score,away_score').eq('user_id',id),
-          table('standings').select('user_id,nickname,points,exact,identity_label')
+          readRankSnapshot()
         ]);
         if(result.some(q=>q.error)) throw Error('account data');
         p=result[0].data;saved=result[1].data;boardRanks=result[2].data;
@@ -378,7 +409,8 @@ async function refreshAll(explicit){
   }
   if(!fixtureRows){try{const r=await fetch('./fixtures.json?v=7');fixtureRows=r.ok?await r.json():[];}catch{fixtureRows=[];}}
   if(token!==loadToken)return;
-  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));rankings=boardRanks;backend=boardOk;rawData=fixtureRows;data=resolveMatches(fixtureRows);
+  if(user?.id!==nextUser?.id){rankSnapshot=null;rankings=[];}
+  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));applyRanks(boardRanks);backend=boardOk;rawData=fixtureRows;data=resolveMatches(fixtureRows);
   if(!backend)notify('Spielplan-Vorschau · Ergebnisse können vom aktuellen Stand abweichen. Tipps und Rangliste sind noch nicht verbunden.');
   else notify('');
   render();refreshDeadlines();
