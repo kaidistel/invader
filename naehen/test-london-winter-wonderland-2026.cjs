@@ -37,7 +37,16 @@ const fun = app.slice(app.indexOf("  function publicFairPriceText("),app.indexOf
 const test={park,formatEuro:value=>value.toFixed(2)+" €"};
 vm.runInNewContext(fun,test);
 const munich=rides.find(r=>r.id==="london-ww26-munich-looping");
-assert.equal(test.publicFairPriceText(munich,park),"ca. 14.36 €");
+assert.equal(park.currencyRateGbpPerEur,0.83648);
+assert.equal(park.publicFairPricingBasis,"on-day");
+assert.equal(rides.filter(r=>r.onDayGbp).length,19);
+assert.equal(test.publicFairPriceText(munich,park),"ca. 14.94 €");
+assert.equal(test.publicFairPriceText(munich,park,"advance"),"ca. 14.35 €");
+const get=id=>rides.find(r=>r.id==="london-ww26-"+id);
+assert.equal(test.publicFairPriceText(get("ice-mountain"),park),"ca. 10.16 €");
+assert.equal(test.publicFairPriceText(get("spinning-racer"),park),"ca. 10.16 €");
+assert.equal(test.publicFairPriceText(get("lunarix"),park),"ca. 8.37 €");
+assert.equal(test.publicFairPriceText(get("the-giant-wheel"),park),"ca. 11.72 € bis 15.66 €");
 assert.equal(test.publicFairPriceText(rides.at(-1),park),"Vor Ort prüfen");
 assert.equal(test.publicFairPriceText(munich,{}),"");
 assert.equal(munich.tariffs[0][1],12);

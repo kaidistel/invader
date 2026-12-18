@@ -2249,10 +2249,10 @@
     return price === null ? "pro Fahrt eingeben" : formatEuro(price);
   }
 
-  function publicFairPriceText(ride, park = activeParkConfig()) {
+  function publicFairPriceText(ride, park = activeParkConfig(), basis = park?.publicFairPricingBasis) {
     if (!park?.publicFairPricing) return "";
     const rate = park.currencyRateGbpPerEur;
-    const [min, max] = ride?.standardGbp || [];
+    const [min, max] = (basis === "on-day" ? ride?.onDayGbp : ride?.standardGbp) || [];
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(min) || !Number.isFinite(max)) return "Vor Ort prüfen";
     return "ca. " + (min === max ? formatEuro(min / rate)
       : formatEuro(min / rate) + " bis " + formatEuro(max / rate));
@@ -2746,7 +2746,10 @@
       const fair = venueIsFair();
       const combo = fairComboForRide(ride.id);
       const listedPrice = fair ? publicFairPriceText(ride) : "";
-      const priceBadge = fair ? "<span class=\"ridePricePill\"><span>" + (listedPrice && ride.standardGbp ? "VORVERKAUF" : "FAHRPREIS") + "</span><b>" + escapeHtml(listedPrice || ridePriceText(ride)) + "</b></span>" +
+      const publicPriceBasis = activeParkConfig()?.publicFairPricingBasis;
+      const priceLabel = publicPriceBasis === "on-day" && ride.onDayGbp ? "TAGESPREIS"
+        : publicPriceBasis !== "on-day" && listedPrice && ride.standardGbp ? "VORVERKAUF" : "FAHRPREIS";
+      const priceBadge = fair ? "<span class=\"ridePricePill\"><span>" + priceLabel + "</span><b>" + escapeHtml(listedPrice || ridePriceText(ride)) + "</b></span>" +
         (combo ? "<span class=\"rideComboPill\">Kombi " + escapeHtml(formatEuro(manualFairPrice("combo:" + combo.id) ?? combo.priceEuro)) + "</span>" : "") : parkTracksRidePrices()
           ? '<span class="ridePricePill parkSinglePrice"><span>EINZELPREIS</span><b>' +
             escapeHtml(parkSingleRidePrice(ride)) + '</b></span>'
@@ -5149,7 +5152,13 @@
     if (fair) {
       const listedPrice = publicFairPriceText(ride);
       if (listedPrice) {
-        add("Vorverkauf · Richtwert",listedPrice,"price");
+        const park=activeParkConfig();
+        if (park?.publicFairPricingBasis === "on-day") {
+          add(ride.onDayGbp ? "Tagespreis · Richtwert" : "Fahrpreis",listedPrice,"price");
+          if (ride.standardGbp) add("Vorverkauf · Richtwert",publicFairPriceText(ride,park,"advance"),"price");
+        } else {
+          add("Vorverkauf · Richtwert",listedPrice,"price");
+        }
         add("Bereich",ride.zone);
       } else {
         add("Fahrpreis",ridePriceText(ride),"price");

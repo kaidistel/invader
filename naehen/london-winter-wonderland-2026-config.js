@@ -61,7 +61,12 @@
     };
     fonts[id]={fontFamily:"'"+font+"', sans-serif",theme:id};
     rideConfig[id]={singleRider:false};
-    return {...ride,id,priceEuro:null,technicalSourceUrl:ride.sourceUrl};
+    // Only the regular adult admission, not child fares, pods or Fast Track.
+    const dayPrices=(ride.tariffs || []).filter(([label])=>
+      /^(Adult(?:\/Teen)?|Ride Admission)(?: · (?:Standard|Off-Peak|Peak))?$/.test(label)
+    ).map(([, , day])=>day).filter(Number.isFinite);
+    const onDayGbp=dayPrices.length?[Math.min(...dayPrices),Math.max(...dayPrices)]:null;
+    return {...ride,id,onDayGbp,priceEuro:null,technicalSourceUrl:ride.sourceUrl};
   });
   aliases["olympia looping"]=aliases["munich looping"]="london-ww26-munich-looping";
   const heroFallback=official.find(ride=>ride.id==="the-giant-wheel").imageUrl;
@@ -75,19 +80,19 @@
       lineupSourceUrl:base+"/rides/",priceSourceUrl:base+"/tickets-guide/",
       officialMapUrl:base+"/map/", ticketUrl:"https://winterwonderland.seetickets.com/",
       officialPassUrl:base+"/packages-passes/",
-      publicFairVisitCopy:"19.11.–03.01. · 25.12. geschlossen. Eintritt mit Zeitfenster; je £25 online vorab für Aktivitäten in einer Buchung gibt es einen freien Eintritt. Euro-Richtwerte zum EZB-Kurs vom 14.12.2026.",
-      publicFairPricing:true,currencyRateGbpPerEur:0.83538,currencyRateDate:"14.12.2026",
+      publicFairVisitCopy:"19.11.–03.01. · 25.12. geschlossen. Eintritt mit Zeitfenster; je £25 online vorab für Aktivitäten in einer Buchung gibt es einen freien Eintritt. Euro-Richtwerte zum EZB-Kurs vom 18.12.2026.",
+      publicFairPricing:true,publicFairPricingBasis:"on-day",currencyRateGbpPerEur:0.83648,currencyRateDate:"18.12.2026",
       currencyRateSourceUrl:"https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html",
       liveDataUrl:null,liveWaits:false,supportsPostedWait:false,manualFairPricePerRide:true,sortMode:"configured",
       fairZones:["Thrillville","Bavarian Village","Arctic Circle","Santa Land","Skater’s Corner","Show Town","Bereich offen"],
       receiptTitle:"HYDE PARK WINTER WONDERLAND 2026/27",receiptLocation:"LONDON · HYDE PARK",
       cardImage:hero,heroImage:hero,cardImageFallback:heroFallback,heroImageFallbackUrls:[heroFallback],
       cardImageCredit:"Visit London",cardImageSourceUrl:"https://www.visitlondon.com/things-to-do/event/8696953-winter-wonderland-in-hyde-park",
-      cardCopy:"35 Attraktionen · Fahrpreise in € und £ · offizieller Plan und Tickets",
+      cardCopy:"35 Attraktionen · Tagespreise in € und £ · offizieller Plan und Tickets",
       noLiveLabel:"LONDON · KEINE LIVE-WARTEZEITEN",
       noLiveMessage:"Eintritt mit Zeitfenster. Ab £25 an Aktivitäten in einer Online-Vorausbuchung gibt es je £25 einen freien Eintritt. Fahrten direkt mit dem tatsächlich gezahlten Eurobetrag eintragen.",
       noLiveAlarmMessage:"Für Winter Wonderland stehen keine Wartezeit-Alarme zur Verfügung.",
-      disclaimer:"Unabhängige Fan-App. 19.11.2026–03.01.2027, am 25.12. geschlossen. Öffnungszeiten und Eintrittspreis hängen vom gewählten Zeitfenster ab. Die Auswahl umfasst 19 Attraktionen mit offizieller Einzelpreisliste und 15 im Santa-Land-Pass genannte Fahrgeschäfte plus Pirate Ship ohne bestätigte Einzelpreise. Europreise sind nur Richtwerte (EZB, 14.12.2026); verbindlich ist der Pfundpreis beim Veranstalter. Individuelle Fahrpreise werden nicht vorausgefüllt."
+      disclaimer:"Unabhängige Fan-App. 19.11.2026–03.01.2027, am 25.12. geschlossen. Öffnungszeiten und Eintrittspreis hängen vom gewählten Zeitfenster ab. Die Auswahl umfasst 19 Attraktionen mit offizieller Einzelpreisliste und 15 im Santa-Land-Pass genannte Fahrgeschäfte plus Pirate Ship ohne bestätigte Einzelpreise. Europreise sind nur Richtwerte (EZB, 18.12.2026); verbindlich ist der Pfundpreis beim Veranstalter. Individuelle Fahrpreise werden nicht vorausgefüllt."
     },
     rides,worlds,fonts,aliases,rideConfig,exclusions:{ids:[],namePatterns:[]}
   };
