@@ -396,6 +396,7 @@ async function refreshPdc(){
   const stamp=Date.now();
   if(pdcBusy||document.hidden||dialog.open||stamp<Date.UTC(2026,11,11)||stamp>=Date.UTC(2027,0,5))return;
   pdcBusy=true;
+  if(active==='standings')void refreshRanks(user?.id);
   try {
     const feed=await fetchPdcFixtures();
     if(backend){
@@ -413,7 +414,6 @@ async function refreshPdc(){
       const focus=document.activeElement?.dataset.tip;
       render();
       if(focus) document.querySelector('[data-tip="'+focus+'"]')?.focus({preventScroll:true});
-      if(active==='standings')void refreshRanks(user?.id);
     }
   }catch {
     $('#feed-status').textContent='PDC gerade nicht erreichbar · letzter gespeicherter Stand';
