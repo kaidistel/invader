@@ -1743,6 +1743,8 @@
       duration: typeof row.wait_seconds === "number" ? row.wait_seconds * 1000 : null,
       status: row.status,
       priceEuro: row.price_euro === null || row.price_euro === undefined ? null : Number(row.price_euro),
+      priceGbp: Number.isFinite(row.ticket_metadata?.priceGbp) && row.ticket_metadata.priceGbp >= 0
+        ? row.ticket_metadata.priceGbp : null,
       ticketComboId: row.ticket_metadata?.comboId || null,
       ticketComboRole: row.ticket_metadata?.role || null,
       ticketPurchaseId: row.ticket_metadata?.purchaseId || null,
@@ -1781,6 +1783,9 @@
         for (const field of ["ticketComboId", "ticketComboRole", "ticketPurchaseId", "admissionType", "admissionLabel", "reservationNote", "queueVariant"]) {
           if (!merged[field] && local[field]) merged[field] = local[field];
         }
+        if (merged.priceGbp == null && Number.isFinite(local.priceGbp) && merged.priceEuro === local.priceEuro) {
+          merged.priceGbp = local.priceGbp;
+        }
         combined.set(key, merged);
       }
     });
@@ -1802,7 +1807,9 @@
       wait_seconds: Number.isFinite(Number(session.duration)) && session.duration !== null
         ? Math.max(0, Math.round(session.duration / 1000)) : null,
       status: session.status,
-      ...(session.ticketComboId || session.admissionType || session.queueVariant === "front_row" ? { ticket_metadata: {
+      ...(session.ticketComboId || session.admissionType || session.queueVariant === "front_row" ||
+        Number.isFinite(session.priceGbp) ? { ticket_metadata: {
+        ...(Number.isFinite(session.priceGbp) ? { priceGbp: session.priceGbp } : {}),
         ...(session.queueVariant === "front_row" ? { queueVariant: "front_row" } : {}),
         ...(session.ticketComboId ? {
           comboId: session.ticketComboId,
@@ -1826,6 +1833,7 @@
       .upsert(payload, { onConflict: "id" })
       .select("id,status");
     if (result.error && payload.ticket_metadata && session.queueVariant !== "front_row" &&
+      !Number.isFinite(session.priceGbp) &&
       !String(session.ticketComboRole || "").startsWith("offer-") &&
       /ticket_metadata|schema cache|unknown column/i.test(result.error.message || "")) {
       // Existing Supabase installations keep working until the optional SQL migration runs.
@@ -2262,6 +2270,20 @@
     return new Intl.NumberFormat("en-GB", {style:"currency",currency:"GBP"}).format(value);
   }
 
+  function londonPriceFields(pounds, parkSlug) {
+    const rate = PARKS[parkSlug]?.currencyRateGbpPerEur;
+    return {
+      priceGbp: Math.round(pounds * 100) / 100,
+      priceEuro: Math.round(pounds * 100 / rate) / 100
+    };
+  }
+
+  function fairPaidPriceText(session) {
+    return Number.isFinite(session.priceGbp)
+      ? poundsText(session.priceGbp) + " · ca. " + formatEuro(session.priceEuro)
+      : formatEuro(session.priceEuro);
+  }
+
   function parkTracksRidePrices(parkSlug = activeParkSlug) {
     return PARKS[parkSlug]?.perRidePricing === true;
   }
@@ -2389,8 +2411,8 @@
     const dayId = parkDay.id, userId = currentUserId();
     const dialog = document.createElement("dialog");
     dialog.className = "londonOfferDialog";
-    dialog.innerHTML = '<form><h3></h3><label>Gezahlter Preis (€)<input name="price" type="text" inputmode="decimal" autocomplete="off" required placeholder="z. B. 35,00"></label>' +
-      '<p>Den tatsächlichen Eurobetrag eintragen, nicht den Preis in Pfund.</p><div class="londonOfferDialogActions"><button type="button" class="btn ghost">Abbrechen</button><button type="submit" class="btn secondary">Ticket speichern</button></div><p role="alert" hidden></p></form>';
+    dialog.innerHTML = '<form><h3></h3><label>Gezahlter Preis (£)<input name="price" type="text" inputmode="decimal" autocomplete="off" required placeholder="z. B. 35,00"></label>' +
+      '<p>Den tatsächlich gezahlten Pfundbetrag eintragen. NÄHEN rechnet ihn in Euro um.</p><div class="londonOfferDialogActions"><button type="button" class="btn ghost">Abbrechen</button><button type="submit" class="btn secondary">Ticket speichern</button></div><p role="alert" hidden></p></form>';
     dialog.querySelector("h3").textContent = offer.name;
     const form = dialog.querySelector("form"), input = form.elements.price;
     const error = dialog.querySelector('[role="alert"]');
@@ -2406,7 +2428,7 @@
       }
       const raw = input.value.trim().replace(",", ".");
       if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)) {
-        error.textContent = "Bitte den Eurobetrag eingeben (auch 0,00 ist möglich).";
+        error.textContent = "Bitte den Pfundbetrag eingeben (auch £0.00 ist möglich).";
         error.hidden = false;
         input.focus();
         return;
@@ -2415,7 +2437,7 @@
       const timestamp = Date.now();
       const session = {
         id:createId(),rideId:api.purchasePrefix+offer.id,rideName:offer.name,parkSlug:api.parkSlug,
-        type:"regular",posted:null,priceEuro:Number(raw),ticketComboId:offer.id,
+        type:"regular",posted:null,...londonPriceFields(Number(raw),api.parkSlug),ticketComboId:offer.id,
         ticketComboRole:"offer-purchase",startedAt:timestamp,endedAt:timestamp,
         duration:null,status:"ridden",parkDayId:dayId,synced:false
       };
@@ -2430,7 +2452,7 @@
           session.synced = true;
           persistLocalState();
         }
-        toast("🎟 Ticket eingetragen · " + formatEuro(session.priceEuro));
+        toast("🎟 Ticket eingetragen · " + fairPaidPriceText(session));
       } catch (failure) {
         console.warn("Angebot lokal gespeichert; Cloud-Sync ausstehend",failure);
         toast("🎟 Ticket lokal gespeichert. Cloud-Sync folgt.");
@@ -2536,6 +2558,7 @@
       .sort((a,b) => Number(a.startedAt || 0) - Number(b.startedAt || 0));
     const slug = sourceDay?.park_slug || sourceDay?.parkSlug || sessionsForReceipt[0]?.parkSlug || activeParkSlug || "phantasialand";
     const receiptPark = PARKS[slug] || {};
+    const london = slug === window.NAEHEN_LONDON_PASSES?.parkSlug;
     const rows = sessionsForReceipt.map((session, index) => {
       const operator = operatorForSession(session, slug);
       const ticketNote = fairTicketNote(session);
@@ -2548,14 +2571,19 @@
           (operator ? "<small class=\"fairReceiptOperator\">Schausteller: " + escapeHtml(operator) + "</small>" : "") +
           (ticketNote ? "<small>" + escapeHtml(ticketNote) + "</small>" : "") +
           "<small>" + escapeHtml(rideTimeLabel(session)) + "</small></div>" +
-        "<strong>" + escapeHtml(hasPrice ? formatEuro(price) : "PREIS FEHLT") + "</strong>" +
+        "<strong>" + (hasPrice && london && Number.isFinite(session.priceGbp)
+          ? escapeHtml(poundsText(session.priceGbp)) + "<small>ca. " + escapeHtml(formatEuro(price)) + "</small>"
+          : escapeHtml(hasPrice ? formatEuro(price) : "PREIS FEHLT")) + "</strong>" +
       "</div>";
     }).join("");
     const priced = sessionsForReceipt
       .filter(session => session.priceEuro !== null && session.priceEuro !== undefined && session.priceEuro !== "")
       .map(session => Number(session.priceEuro))
       .filter(price => Number.isFinite(price) && price >= 0);
-    const total = priced.reduce((sum, price) => sum + price, 0);
+    const total = priced.reduce((sum, price) => sum + Math.round(price * 100), 0) / 100;
+    const gbpRows = london ? sessionsForReceipt.filter(row => Number.isFinite(row.priceGbp)) : [];
+    const gbpTotal = gbpRows.reduce((sum, row) => sum + Math.round(row.priceGbp * 100), 0) / 100;
+    const poundSubtotal = gbpRows.length > 0 && gbpRows.length < priced.length;
     const missing = sessionsForReceipt.length - priced.length;
     const money = fairMoneySummary(sessionsForReceipt);
     const average = priced.length ? total / priced.length : 0;
@@ -2570,14 +2598,17 @@
       "<div class=\"fairReceiptRule\"></div>" +
       (rows || "<div class=\"fairReceiptEmpty\">Noch keine Fahrt auf diesem Kirmestag.</div>") +
       "<div class=\"fairReceiptRule\"></div>" +
-      "<div class=\"fairReceiptTotal\"><span>GESAMT</span><b>" + escapeHtml(formatEuro(total)) + "</b></div>" +
+      "<div class=\"fairReceiptTotal\"><span>GESAMT</span><b>" + escapeHtml((gbpRows.length ? "ca. " : "") + formatEuro(total)) + "</b></div>" +
+      (gbpRows.length ? '<div class="fairReceiptTotal"><span>' + (poundSubtotal ? "IN PFUND ERFASST" : "IN PFUND") +
+        '</span><b>' + escapeHtml(poundsText(gbpTotal)) + '</b></div>' : "") +
       "<div class=\"fairReceiptFoot\">" +
         money.count + " Fahrt" + (money.count === 1 ? "" : "en") +
         (money.tickets ? " · " + money.tickets + " Angebotsticket" + (money.tickets === 1 ? "" : "s") +
           " (" + escapeHtml(formatEuro(money.ticketTotal)) + ")" : "") +
         (priced.length && !money.tickets ? " · Ø " + escapeHtml(formatEuro(average)) + " / Fahrt" : "") +
         (missing ? "<br>" + missing + " Preis" + (missing === 1 ? "" : "e") + " fehlt/fehlen" : "") +
-        "<br>Fahrpreise basieren auf den je Fahrt gespeicherten Beträgen." +
+        (gbpRows.length ? "<br>Eurobeträge sind Richtwerte. Ältere Euro-Einträge bleiben unverändert."
+          : "<br>Fahrpreise basieren auf den je Fahrt gespeicherten Beträgen.") +
         "<br><b>Danke fürs Nähen.</b>" +
       "</div></div>";
   }
@@ -3393,7 +3424,7 @@
       const timeline = chronological.map((session) => {
         const ticketNote = fairTicketNote(session);
         const price = session.priceEuro === null || session.priceEuro === undefined
-          ? "Preis fehlt" : formatEuro(session.priceEuro);
+          ? "Preis fehlt" : fairPaidPriceText(session);
         const state = String(session.rideId || "").startsWith("wintershow-london-pass-") ? "Ticket" : session.status === "ridden" ? "genäht" : session.status === "aborted" ? "vernäht" : "offen";
         const operator = operatorForSession(session, parkSlug);
         return "<div class=\"archiveRideRow protocolTimelineRow\">" + protocolPhoto(protocolSessionRideId(session, parkSlug), parkSlug, protocolSeasonForDay(day, parkSlug)) +
@@ -3951,7 +3982,7 @@
     container.innerHTML = sessions.slice().sort((a,b) => loggedRideTimeMs(b) - loggedRideTimeMs(a)).map(session => {
       const duration = isFoodSession(session) ? "Gegessen" : isGameSession(session) ? "Gespielt" : isShowSession(session) ? "Gesehen" : venueIsFair(session.parkSlug || activeParkSlug)
         ? (session.status === "ridden" && session.priceEuro !== null && session.priceEuro !== undefined
-          ? formatEuro(session.priceEuro) : "–")
+          ? fairPaidPriceText(session) : "–")
         : (session.duration === null || session.duration === undefined ? "läuft" : minutesRounded(session.duration) + " min");
       const state = String(session.rideId || "").startsWith("wintershow-london-pass-") ? "🎟 Ticket erfasst" : isFoodSession(session) ? "🍓 Essen" : isGameSession(session) ? "🥌 Spiel gespielt" : isShowSession(session) ? "✨ Show gesehen" : session.status === "ridden" ? "🧵 genäht" : session.status === "aborted" ? "💀 vernäht" : "⏱ läuft";
       const operator = operatorForSession(session, session.parkSlug || activeParkSlug);
@@ -4777,19 +4808,21 @@
     const fair = venueIsFair();
     const combo = fair ? fairComboForRide(selectedRide.id) : null;
     const parkPrice = parkTracksRidePrices();
+    const london = activeParkSlug === window.NAEHEN_LONDON_PASSES?.parkSlug;
     if (fairPriceField) {
       fairPriceField.classList.toggle("hidden", !fair && !parkPrice);
       fairPriceField.querySelector("label").textContent = parkPrice
-        ? "TATSÄCHLICH GEZAHLT (€) · OPTIONAL" : "FAHRPREIS (€) · ÄNDERBAR";
+        ? "TATSÄCHLICH GEZAHLT (€) · OPTIONAL" : london ? "FAHRPREIS (£)" : "FAHRPREIS (€) · ÄNDERBAR";
       fairPriceField.querySelector(".fairPriceHint").textContent = parkPrice
         ? "Einzelpreis laut Karls: " + parkSingleRidePrice(selectedRide) +
           ". Mit Tageskarte kannst du 0 € eintragen. Leer lassen, wenn du keinen Betrag speichern willst."
-        : activeParkConfig()?.publicFairPricing
-          ? "Trage den tatsächlich gezahlten Eurobetrag ein, z. B. aus deiner Kartenabrechnung. Pfund- und Richtpreise stehen im Attraktionsdetail."
+        : london
+          ? "Tatsächlich gezahlte Pfund eingeben. Auf dem Kassenzettel stehen Pfund und der Euro-Richtwert."
           : "Richtpreis vorausgefüllt, sofern bekannt. Prüfe den tatsächlich gezahlten Betrag; Änderungen sind jederzeit möglich.";
     }
     if (fairTicketField) fairTicketField.classList.toggle("hidden", !combo);
     if (fairPriceInput) {
+      fairPriceInput.placeholder = london ? "z. B. 8.50" : "z. B. 8,00";
       if (fair) {
         const pending = pendingFairCombo(selectedRide.id, combo);
         const single = $("[data-fair-ticket=\"single\"]");
@@ -4831,8 +4864,10 @@
     }
     const raw = selectedOffer ? "0" : (input?.value || "").trim().replace(",", ".");
     const price = Number(raw);
-    if (!raw || !Number.isFinite(price) || price < 0 || !/^\d+(?:\.\d{1,2})?$/.test(raw)) {
-      toast("💶 Bitte den tatsächlich gezahlten Fahrpreis eingeben (auch 0,00 € ist möglich).");
+    const london = activeParkSlug === window.NAEHEN_LONDON_PASSES?.parkSlug;
+    if (!raw || !Number.isFinite(price) || price < 0 || !/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)) {
+      toast(london ? "Bitte den tatsächlich gezahlten Pfundbetrag eingeben (auch £0.00 ist möglich)."
+        : "💶 Bitte den tatsächlich gezahlten Fahrpreis eingeben (auch 0,00 € ist möglich).");
       input?.focus();
       return;
     }
@@ -4854,7 +4889,7 @@
       parkSlug: activeParkSlug,
       type: "regular",
       posted: null,
-      priceEuro: Math.round(price * 100) / 100,
+      ...(london ? londonPriceFields(price,activeParkSlug) : {priceEuro: Math.round(price * 100) / 100}),
       ticketComboId: selectedOffer?.offer.id || (combo && ticketMode !== "single" ? combo.id : null),
       ticketComboRole: selectedOffer?.role || (combo && ticketMode !== "single" ? (ticketMode === "combo" ? "purchase" : "redeem") : null),
       ticketPurchaseId: selectedOffer?.purchase.id || (ticketMode === "redeem" ? pending.id : null),
@@ -4880,9 +4915,9 @@
         await saveFinishedToCloud(session, currentUserId());
         session.synced = true;
         persistLocalState();
-        toast("🧵 Fahrt gespeichert · " + formatEuro(session.priceEuro));
+        toast("🧵 Fahrt gespeichert · " + fairPaidPriceText(session));
       } else {
-        toast("🧵 Fahrt lokal gespeichert · " + formatEuro(session.priceEuro));
+        toast("🧵 Fahrt lokal gespeichert · " + fairPaidPriceText(session));
       }
     } catch (error) {
       console.warn("Kirmesfahrt lokal gesichert, Cloud-Sync fehlgeschlagen", error);
