@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071221"><title>NÄHEN Airlines · Flight Operations</title>
+<link rel="icon" href="../icon.svg"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="./airlines.css?v=1">
+<script defer src="../config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script type="module" src="./airlines.js?v=1"></script>
+</head>
+<body>
+<header class="topbar"><a href="../" class="brand">NÄHEN<span>.</span><small>AIRLINES</small></a><div class="top-actions"><span class="live-pill"><i></i> SIMULATION</span><button id="account" class="ghost">Anmelden</button></div></header>
+<main class="shell">
+<section class="hero"><div class="hero-img"></div><div class="hero-content"><span class="eyebrow">01 / FLIGHT OPERATIONS CENTER</span><h1>THE WORLD<br>IS <em>YOUR RUNWAY.</em></h1><p>Deine Airline. Deine Flotte. Eine gemeinsame Welt.</p><div id="hero-actions"></div></div><div class="hero-badge"><span>FLIGHT SIMULATION</span><b id="catalog-count">Global</b><small>Reale Airports · Virtuelle Wirtschaft</small></div></section>
+<div id="status" role="status" class="status"></div>
+<nav id="tabs" class="tabs" aria-label="Bereiche"><button data-view="dashboard" class="active">◈ Übersicht</button><button data-view="map">⌖ Live Map</button><button data-view="fleet">✈ Flotte</button><button data-view="routes">⇄ Routen</button><button data-view="airports">▦ Airports</button><button data-view="finance">€ Finanzen</button><button data-view="rank">🏆 Liga</button></nav>
+<section id="content" class="content" aria-live="polite"><div class="panel">Operations Center wird geladen …</div></section>
+<footer><span>NÄHEN AIRLINES / EARLY ACCESS 01</span><span>Spielgeld. Simulierte Verbindungen, keine echte Flugplanung.</span><a href="./sources.html">Daten & Bildnachweise</a></footer>
+</main>
+<dialog id="modal"><div class="dialog-top"><h2 id="modal-title"></h2><button id="close" class="ghost" aria-label="Schließen">✕</button></div><div id="modal-body"></div></dialog>
+</body></html>
