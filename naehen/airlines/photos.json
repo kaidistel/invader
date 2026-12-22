@@ -76,5 +76,41 @@
     "file": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_the_Dortmund_Airport.jpg",
     "license": "CC BY-SA 4.0",
     "author": "Carsten Steger"
+  },
+  "B789": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg/330px-Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg",
+    "license": "CC BY 4.0",
+    "author": "4300streetcar"
+  },
+  "LHR": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/EI-DWI_LHR_%287079539739%29.jpg/330px-EI-DWI_LHR_%287079539739%29.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:EI-DWI_LHR_%287079539739%29.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Eric Salard"
+  },
+  "EDWN": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Aerial_image_of_the_Nordhorn-Lingen_airfield.jpg/330px-Aerial_image_of_the_Nordhorn-Lingen_airfield.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_the_Nordhorn-Lingen_airfield.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Carsten Steger"
+  },
+  "EDWL": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Aerial_image_of_the_Langeoog_airfield_%28view_from_the_southwest%29.jpg/330px-Aerial_image_of_the_Langeoog_airfield_%28view_from_the_southwest%29.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_the_Langeoog_airfield_%28view_from_the_southwest%29.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Carsten Steger"
+  },
+  "C172": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Cessna_172_Skyhawk.jpg/330px-Cessna_172_Skyhawk.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:Cessna_172_Skyhawk.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Oleg Yunakov"
+  },
+  "DHC6": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/De_Havilland_Canada_DHC-6_Twin_Otter.jpg/330px-De_Havilland_Canada_DHC-6_Twin_Otter.jpg",
+    "file": "https://commons.wikimedia.org/wiki/File:De_Havilland_Canada_DHC-6_Twin_Otter.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Laurent Seignobos"
   }
 }

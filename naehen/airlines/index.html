@@ -3,19 +3,46 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071221"><title>NÄHEN Airlines · Flight Operations</title>
-<link rel="icon" href="../icon.svg"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<link rel="stylesheet" href="./airlines.css?v=1">
+<link rel="icon" href="../icon.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="./airlines.css?v=2">
 <script defer src="../config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script type="module" src="./airlines.js?v=2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script type="module" src="./airlines.js?v=3"></script>
 </head>
 <body>
-<header class="topbar"><a href="../" class="brand">NÄHEN<span>.</span><small>AIRLINES</small></a><div class="top-actions"><span class="live-pill"><i></i> SIMULATION</span><button id="account" class="ghost">Anmelden</button></div></header>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="svg-defs">
+ <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+ <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17 21l-5-4-5 4v-3l3-3v-4l-7 3v-3l7-5V3a2 2 0 0 1 4 0v3l7 5v3l-7-3v4l3 3z"/></symbol>
+ <symbol id="i-routes" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9"/></symbol>
+ <symbol id="i-airport" viewBox="0 0 24 24"><path d="M8 3h8l2 18H6zM12 5v3m0 3v3m0 3v2"/></symbol>
+ <symbol id="i-finance" viewBox="0 0 24 24"><path d="M4 20h16M6 17v-6m6 6V7m6 10V3"/></symbol>
+ <symbol id="i-rank" viewBox="0 0 24 24"><path d="M8 21h8m-4-5v5M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></symbol>
+</svg>
+<header class="topbar"><a href="../" class="brand" aria-label="Zurück zu NÄHEN"><span class="brand-icon"><svg class="icon"><use href="#i-plane"/></svg></span><span class="brand-word">NÄHEN<span>.</span><small>AIRLINES</small></span></a><div class="top-actions"><span class="top-ops" id="top-ops" hidden></span><span class="live-pill"><i></i> SIMULATION</span><button id="account" class="ghost">Anmelden</button></div></header>
+<div class="layout">
+<aside class="sidebar"><div class="rail-label">OPERATIONS</div>
+<nav id="tabs" class="tabs" aria-label="Bereiche">
+<button data-view="dashboard" class="active"><svg class="icon"><use href="#i-dashboard"/></svg><span>Übersicht</span></button>
+<button data-view="map"><svg class="icon"><use href="#i-map"/></svg><span>Live Map</span></button>
+<button data-view="fleet"><svg class="icon"><use href="#i-plane"/></svg><span>Flotte</span></button>
+<button data-view="routes"><svg class="icon"><use href="#i-routes"/></svg><span>Routen</span></button>
+<button data-view="airports" class="nav-extra"><svg class="icon"><use href="#i-airport"/></svg><span>Airports</span></button>
+<button data-view="finance" class="nav-extra"><svg class="icon"><use href="#i-finance"/></svg><span>Finanzen</span></button>
+<button data-view="rank" class="nav-extra"><svg class="icon"><use href="#i-rank"/></svg><span>Liga</span></button>
+<button id="nav-more" class="nav-more" aria-expanded="false" aria-controls="more-menu"><svg class="icon"><use href="#i-more"/></svg><span>Mehr</span></button>
+</nav>
+<div class="rail-footer"><span class="tag">EARLY ACCESS</span><b>Flight Operations Center</b><small>Reale Airports, virtuelle Wirtschaft.</small><a href="./sources.html">Daten & Bildnachweise ↗</a></div>
+</aside>
 <main class="shell">
-<section class="hero"><div class="hero-img"></div><div class="hero-content"><span class="eyebrow">01 / FLIGHT OPERATIONS CENTER</span><h1>THE WORLD<br>IS <em>YOUR RUNWAY.</em></h1><p>Deine Airline. Deine Flotte. Eine gemeinsame Welt.</p><div id="hero-actions"></div></div><div class="hero-badge"><span>FLIGHT SIMULATION</span><b id="catalog-count">Global</b><small>Reale Airports · Virtuelle Wirtschaft</small></div></section>
+<section class="hero" id="hero"><div class="hero-img"></div><div class="hero-content"><span class="eyebrow">01 / FLIGHT OPERATIONS CENTER</span><h1>THE WORLD<br>IS <em>YOUR RUNWAY.</em></h1><p>Deine Airline. Deine Flotte. Eine gemeinsame Welt.</p><div id="hero-actions"></div></div><div class="hero-badge"><span>FLIGHT SIMULATION</span><b id="catalog-count">Global</b><small>Reale Airports · Virtuelle Wirtschaft</small></div></section>
+<div class="ops-heading" id="ops-heading" hidden><div><div class="eyebrow" id="ops-kicker">OPERATIONS / 01</div><h1 id="ops-title">Übersicht</h1><p id="ops-subtitle"></p></div><button class="secondary refresh-btn" data-action="refresh" aria-label="Spielstand aktualisieren">↻ <span>Aktualisieren</span></button></div>
+<div class="airline-strip" id="airline-strip" hidden></div>
 <div id="status" role="status" class="status"></div>
-<nav id="tabs" class="tabs" aria-label="Bereiche"><button data-view="dashboard" class="active">◈ Übersicht</button><button data-view="map">⌖ Live Map</button><button data-view="fleet">✈ Flotte</button><button data-view="routes">⇄ Routen</button><button data-view="airports">▦ Airports</button><button data-view="finance">€ Finanzen</button><button data-view="rank">🏆 Liga</button></nav>
 <section id="content" class="content" aria-live="polite"><div class="panel">Operations Center wird geladen …</div></section>
 <footer><span>NÄHEN AIRLINES / EARLY ACCESS 01</span><span>Spielgeld. Simulierte Verbindungen, keine echte Flugplanung.</span><a href="./sources.html">Daten & Bildnachweise</a></footer>
-</main>
+</main></div>
+<div class="more-menu" id="more-menu" hidden><div class="more-head"><b>Operations</b><span>Weitere Bereiche</span></div><button data-view="airports"><svg class="icon"><use href="#i-airport"/></svg><span>Airports<small>Flugplatzverzeichnis</small></span><i>›</i></button><button data-view="finance"><svg class="icon"><use href="#i-finance"/></svg><span>Finanzen<small>Umsatz &amp; Transaktionen</small></span><i>›</i></button><button data-view="rank"><svg class="icon"><use href="#i-rank"/></svg><span>Liga<small>Andere Airlines</small></span><i>›</i></button></div>
 <dialog id="modal"><div class="dialog-top"><h2 id="modal-title"></h2><button id="close" class="ghost" aria-label="Schließen">✕</button></div><div id="modal-body"></div></dialog>
 </body></html>
