@@ -16,9 +16,24 @@ function notice(message=''){ $('#status').textContent=message;}
 function show(title,html){$('#modal-title').textContent=title;body.innerHTML=html;if(!modal.open)modal.showModal();}
 function close(){if(modal.open)modal.close();}
 $('#close').addEventListener('click',close);
-const errorIn=(root,msg)=>{const a=root.querySelector('.form-error');if(a)a.textContent=msg;else notice(msg)};
+const errorIn=(root,msg)=>{const a=root.querySelector(':scope > .form-error')||root.querySelector('.form-error');if(a)a.textContent=msg;else notice(msg)};
 const fail=err=>err?.message||'Verbindung fehlgeschlagen.';
-async function rpc(name,args={}){if(!api)throw Error('NÄHEN-Anmeldung nicht verfügbar.');const {data,error}=await api.rpc(name,args);if(error)throw Error(error.message);return data}
+const transientNetwork = (error,status) => status===0 || [502,503,504].includes(status) || /failed to fetch|networkerror|network error|load failed|fetch failed|aborted/i.test(error?.message||String(error));
+async function rpc(name,args={}){
+ if(!api)throw Error('NÄHEN-Anmeldung nicht verfügbar.');
+ // The quote and catalog search are read-only; state settlement is idempotent.
+ // Never automatically repeat a purchase, route opening or other mutation.
+ const safe=name==='naa_state'||name==='naa_search_airports'||(name==='naa_command'&&args.p_action==='quote');
+ for(let i=0;i<(safe?3:1);i++){
+  let result;
+  try{result=await api.rpc(name,args);}catch(error){result={error,status:0};}
+  if(!result.error)return result.data;
+  if(!transientNetwork(result.error,result.status))throw Error(result.error.message||String(result.error));
+  if(!safe)throw Error('Verbindung unterbrochen. Prüfe deinen Kontostand bzw. die Flotte, bevor du die Aktion erneut ausführst.');
+  if(i<2)await new Promise(resolve=>setTimeout(resolve,350*(i+1)));
+ }
+ throw Error('Verbindung zum Spielserver unterbrochen. Deine Eingaben bleiben erhalten. Bitte die Prognose erneut versuchen.');
+}
 async function cmd(action,data){return rpc('naa_command',{p_action:action,p_data:data});}
 function statusRoute(r,m,now=Date.now()+clockOffset){if(!r)return {text:'Am Heimatflughafen',pct:0};const diff=(now-Date.parse(r.next_departure))/60000, outbound=r.duration+r.booked_delay, turn=m.turn, inbound=r.duration;if(diff<0)return {text:'Geplant · '+stamp(r.next_departure),pct:0};if(diff<outbound)return {text:'Hinflug',pct:Math.max(0,diff/outbound)};if(diff<outbound+turn)return {text:'Am Ziel · Turnaround',pct:1};if(diff<outbound+turn+inbound)return {text:'Rückflug',pct:Math.max(0,(diff-outbound-turn)/inbound)};return {text:'Abrechnung ausstehend',pct:1};}
 function login(){show('Mit NÄHEN anmelden','<form class="form" id="login"><p class="muted">Dein bestehender NÄHEN-Account. Es wird kein neues Passwort benötigt.</p><label>E-Mail<input type="email" name="email" autocomplete="username" required></label><label>Passwort<input type="password" name="password" autocomplete="current-password" required></label><p class="form-error"></p><button class="primary">Anmelden</button></form>');const f=$('#login');f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button');b.disabled=true;const d=new FormData(f);try{const {data,error}=await api.auth.signInWithPassword({email:String(d.get('email')).trim(),password:String(d.get('password'))});if(error)throw error;session=data.session;close();await refresh()}catch{errorIn(f,'Anmeldung fehlgeschlagen. Prüfe deine NÄHEN-Zugangsdaten.')}finally{b.disabled=false;}}}
@@ -34,9 +49,9 @@ function installAirportSearch(container,onChoose,{query='',selected=null,filter=
  let nonce=0,localTimer;
  const drawSelected=a=>{sel.hidden=false;sel.innerHTML='<b>'+e(labelAirport(a))+'</b><div class="muted">'+e(labelKind(a))+' · '+num(Math.max(a.hard,a.soft))+' m · '+e(a.country)+'</div>'}
  if(selected)drawSelected(selected);
- async function lookup(){const token=++nonce;results.textContent='Suche läuft …';try{let rows=await rpc('naa_search_airports',{p_query:inp.value,p_limit:40});if(!container.isConnected||token!==nonce)return;results.replaceChildren();if(!rows.length)results.textContent='Keine Flugplätze gefunden.';for(const a of rows){const btn=document.createElement('button');btn.type='button';btn.className='airport-result';const allowed=!filter||filter(a);btn.disabled=!allowed;btn.innerHTML='<span><b>'+e(code(a))+' · '+e(a.name)+'</b><small>'+e(a.code)+' / '+e(a.country)+' · '+e(labelKind(a))+'</small></span><span class="muted">'+num(Math.max(a.hard,a.soft))+' m'+(!allowed?'<br>nicht geeignet':'')+'</span>';btn.onclick=()=>{drawSelected(a);onChoose(a);};results.append(btn);}}
+ async function lookup(){const token=++nonce;results.hidden=false;results.style.removeProperty('display');results.textContent='Suche läuft …';try{let rows=await rpc('naa_search_airports',{p_query:inp.value,p_limit:40});if(!container.isConnected||token!==nonce)return;results.replaceChildren();if(!rows.length)results.textContent='Keine Flugplätze gefunden.';for(const a of rows){const btn=document.createElement('button');btn.type='button';btn.className='airport-result';const allowed=!filter||filter(a);btn.disabled=!allowed;btn.innerHTML='<span><b>'+e(code(a))+' · '+e(a.name)+'</b><small>'+e(a.code)+' / '+e(a.country)+' · '+e(labelKind(a))+'</small></span><span class="muted">'+num(Math.max(a.hard,a.soft))+' m'+(!allowed?'<br>nicht geeignet':'')+'</span>';btn.onclick=()=>{drawSelected(a);onChoose(a);results.hidden=true;results.style.display='none';inp.value=labelAirport(a);};results.append(btn);}}
  catch(err){if(token===nonce)results.textContent=fail(err)}}
- inp.oninput=()=>{clearTimeout(localTimer);localTimer=setTimeout(lookup,220)};void lookup();
+ inp.oninput=()=>{clearTimeout(localTimer);results.hidden=false;results.style.removeProperty('display');localTimer=setTimeout(lookup,220)};inp.onfocus=()=>{if(results.hidden){inp.select();}};void lookup();
 }
 function createAirline(){
  if(!session)return login();let hub=null;
