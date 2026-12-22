@@ -24,5 +24,20 @@ let groups=Array.from({length:32},(_,i)=>mk(i+1,3,i===0?'Luke Littler':'',i===0?
 assert.equal(reconcilePdc(seed,groups,time).patches.has(65),false,'Confirmed schedule must not be overwritten');
 const unscheduled=seed.map(m=>m.id===65?{...m,starts_at:null,session_order:null}:m);
 assert.deepEqual(reconcilePdc(unscheduled,groups,time).patches.get(65),{starts_at:'2026-12-20T12:30:00Z'});
+// The feed's list order and bracket IDs are not the order of play.
+const session='2026-12-22T19:00:00Z';
+const pairs=[['Guest A','Guest B',81,'20:15:00'],['Guest C','Guest D',82,'22:15:00'],['Guest E','Guest F',83,'19:15:00'],['Guest G','Guest H',84,'21:15:00']];
+const scheduled=seed.map(m=>{
+  const pair=pairs.find(p=>p[2]===m.id);
+  return pair?{...m,home_seed:pair[0],away_seed:pair[1],starts_at:session,session_order:null}:m;
+});
+const unordered=pairs.map(([a,b,id,t])=>mk(id,3,a,b,{},'2026-12-22',t));
+const actual=reconcilePdc(scheduled,unordered,time);
+assert.deepEqual([83,81,84,82].map(id=>actual.order.get(id)),[1,2,3,4]);
+assert.deepEqual([83,81,84,82].map(id=>actual.patches.get(id)),[1,2,3,4].map(session_order=>({session_order})));
+assert.equal(reconcilePdc(scheduled,unordered.slice(1),time).order.size,0,'Incomplete sessions must not invent positions');
+const duplicated=unordered.map(e=>({...e,attributes:{...e.attributes,startTime:'19:15:00'}}));
+assert.equal(reconcilePdc(scheduled,duplicated,time).order.size,0,'Equal placeholder times must not invent a sequence');
+
 await assert.rejects(fetchPdcFixtures(async()=>new Response(JSON.stringify({data:placeholders,meta:{totalCount:32}}))),/Unerwartetes/);
 console.log('PDC: Ergebnisorientierung, Live-Status, falsche Sieger und Session-Platzhalter geprüft.');

@@ -1,5 +1,5 @@
 import { rounds, resolveMatches, scoreTip, isOpen, validScore } from './core.mjs';
-import {fetchPdcFixtures,reconcilePdc} from './pdc-feed.mjs?v=2';
+import {fetchPdcFixtures,reconcilePdc} from './pdc-feed.mjs?v=3';
 import {playerIndex,normalizePlayer,portraitFor,countryName,estimateThrow,fetchPlayerStats,fetchHeadToHead} from './player-data.mjs?v=4';
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => {
@@ -25,7 +25,7 @@ eventLogo.addEventListener('error',showLogoFallback);
 if(eventLogo.complete&&!eventLogo.naturalWidth)showLogoFallback();
 const cfg=window.NAEHEN_CONFIG;
 const api = window.supabase && cfg?.supabaseUrl && window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-let roster=new Map(), latestOfficials=new Map();
+let roster=new Map(), latestOfficials=new Map(), officialOrder=new Map();
 const rosterReady=fetch('./players.json?v=4').then(r=>r.ok?r.json():{}).then(d=>{roster=playerIndex(d);}).catch(()=>{});
 let rawData=[], data=[], officialScores=new Map(), officialSignature='', pdcBusy=false, own=new Map(), rankings=[], rankSnapshot=null, profile=null, user=null, backend=false, active='matches', loadToken=0, afterLogin=null;
 const dateFormat = options => new Intl.DateTimeFormat('de-DE',{...options,timeZone:'Europe/Berlin'});
@@ -41,7 +41,15 @@ function refreshDeadlines(){
   clearTimeout(deadlineTimer);
   if(next)deadlineTimer=setTimeout(refreshDeadlines,Math.min(next-now+20,2147483647));
 }
-const playingOrder = (a,b) => (a.starts_at||'9999').localeCompare(b.starts_at||'9999') || (a.session_order||0)-(b.session_order||0) || a.id-b.id;
+const orderOf = m => {
+  const official=officialOrder.get(m.id);
+  return official && official.stamp===Date.parse(m.starts_at) ? official.position : (m.session_order ?? Number.MAX_SAFE_INTEGER);
+};
+const playingOrder = (a,b) => (Date.parse(a.starts_at)||Number.MAX_SAFE_INTEGER)-(Date.parse(b.starts_at)||Number.MAX_SAFE_INTEGER) || orderOf(a)-orderOf(b) || a.id-b.id;
+const resolveDisplayMatches = rows => resolveMatches(rows).map(m=>{
+  const position=orderOf(m);
+  return Number.isSafeInteger(position)&&position!==Number.MAX_SAFE_INTEGER ? {...m, session_order:position} : m;
+});
 
 function drawBoard() {
   const board=$('#board'); const ns='http://www.w3.org/2000/svg';
@@ -410,7 +418,7 @@ async function refreshAll(explicit){
   if(!fixtureRows){try{const r=await fetch('./fixtures.json?v=7');fixtureRows=r.ok?await r.json():[];}catch{fixtureRows=[];}}
   if(token!==loadToken)return;
   if(user?.id!==nextUser?.id){rankSnapshot=null;rankings=[];}
-  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));applyRanks(boardRanks);backend=boardOk;rawData=fixtureRows;data=resolveMatches(fixtureRows);
+  user=nextUser||null;profile=p;own=new Map(saved.map(x=>[x.match_id,x]));applyRanks(boardRanks);backend=boardOk;rawData=fixtureRows;data=resolveDisplayMatches(fixtureRows);
   if(!backend)notify('Spielplan-Vorschau · Ergebnisse können vom aktuellen Stand abweichen. Tipps und Rangliste sind noch nicht verbunden.');
   else notify('');
   render();refreshDeadlines();
@@ -433,10 +441,15 @@ async function refreshPdc(){
     const feed=await fetchPdcFixtures();
     if(backend){
       const db=await table('matches').select('*').order('id');
-      if(!db.error&&db.data.length===127){rawData=db.data;data=resolveMatches(rawData);refreshDeadlines();}
+      if(!db.error&&db.data.length===127){rawData=db.data;data=resolveDisplayMatches(rawData);refreshDeadlines();}
     }
     const result=reconcilePdc(rawData,feed);
-    const next=JSON.stringify([rawData.map(x=>[x.starts_at,x.home_score,x.away_score]),[...result.live]]);
+    const stamps=new Map(rawData.map(m=>[m.id,Date.parse(m.starts_at)]));
+    for(const [id,position] of result.order){
+      if(Number.isFinite(stamps.get(id)))officialOrder.set(id,{stamp:stamps.get(id),position});
+    }
+    data=resolveDisplayMatches(rawData);
+    const next=JSON.stringify([rawData.map(x=>[x.starts_at,x.session_order,x.home_score,x.away_score]),[...result.live],[...officialOrder]]);
     officialScores=result.live;
     const sourceById=new Map(feed.map(x=>[x.id,x.attributes]));
     latestOfficials=new Map([...result.byId].map(([key,id])=>[key,sourceById.get(id)]));

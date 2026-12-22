@@ -88,5 +88,25 @@ export function reconcilePdc(rows, fixtures, now=Date.now()){
       }
     }
   }
-  return {patches,live,byId,review};
+  // Only rank a complete, matched session with distinct official match times.
+  // The session deadline stays untouched; startTime only establishes sequence.
+  const order=new Map(), byFixtureId=new Map([...byId].map(([id,fid])=>[fid,id]));
+  const sessionKeys=new Set([...expected.keys()].map(k=>k.slice(k.indexOf(':')+1)));
+  const workById=new Map(work.map(m=>[m.id,m]));
+  for(const stamp of sessionKeys){
+    const groups=[...expected].filter(([k])=>k.endsWith(':'+stamp));
+    if(!groups.every(([k,count])=>buckets.get(k)?.length===count))continue;
+    const entries=groups.flatMap(([k])=>buckets.get(k));
+    if(new Set(entries.map(e=>e.attributes.startTime)).size!==entries.length)continue;
+    const matched=entries.map(e=>({m:workById.get(byFixtureId.get(e.id)),time:e.attributes.startTime}));
+    if(matched.some(({m})=>!m||Date.parse(m.starts_at)!==Date.parse(stamp)) ||
+       new Set(matched.map(({m})=>m.id)).size!==matched.length)continue;
+    matched.sort((a,b)=>a.time.localeCompare(b.time));
+    matched.forEach(({m},i)=>{
+      const position=i+1;
+      order.set(m.id,position);
+      if(m.session_order!==position)setPatch(m,{session_order:position});
+    });
+  }
+  return {patches,live,byId,review,order};
 }
