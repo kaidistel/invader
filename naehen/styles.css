@@ -2619,3 +2619,14 @@ body[data-park="london-winter-wonderland-2026"] .ridePricePill b { white-space: 
   .londonOfferGridFeatured { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:min(78%,14rem); overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:.3rem; }
   .londonOfferGridFeatured .londonOffer { scroll-snap-align:start; }
 }
+
+/* Hamburger Frühlingsdom 2027: warmes Frühlingslicht, maritime Abendfarben. */
+body[data-park="hamburg-fruehlingsdom-2027"]{--accent:#ffd77e;--accent2:#a9edda;--line:#52756f}
+body[data-park="hamburg-fruehlingsdom-2027"] .parkAtmosphere{background:linear-gradient(180deg,#193c4b70,#09191fe8),var(--park-hero-image,url("./assets/park-picker-bg.webp")) center top/cover no-repeat}
+body[data-park="hamburg-fruehlingsdom-2027"] .hero{border-color:#e8c67b80}
+body[data-park="hamburg-fruehlingsdom-2027"] .hero h1{font-family:'Rye',Georgia,serif;text-shadow:0 2px 12px #000b}
+body[data-park="hamburg-fruehlingsdom-2027"] .ride{border-color:#ddbb6970;background:#142b36}
+body[data-park="hamburg-fruehlingsdom-2027"] .ride:after{background:linear-gradient(0deg,#0b1824 5%,#142b36dc 43%,#0b182411 100%)}
+body[data-park="hamburg-fruehlingsdom-2027"] .fairZoneTab.active{background:#2e625e;color:#fff4cd;border-color:#ffd77e}
+#rideSheet[data-park="hamburg-fruehlingsdom-2027"] .sheetCard{border-color:#d6bd7c90}
+#rideSheet[data-park="hamburg-fruehlingsdom-2027"] .worldArt:after{background:linear-gradient(0deg,#142b36,transparent 90%)}

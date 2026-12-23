@@ -180,6 +180,7 @@
     window.NAEHEN_MUENSTER_HERBSTSEND_2026,
     window.NAEHEN_GALLIMARKT_LEER_2026,
     window.NAEHEN_HAMBURG_WINTERDOM_2026,
+    window.NAEHEN_HAMBURG_FRUEHLINGSDOM_2027,
     window.NAEHEN_BREMER_FREIMARKT_2026,
     window.NAEHEN_NORDHORN_HERBSTKIRMES_2026,
     window.NAEHEN_HOCHHEIMER_MARKT_2026,
@@ -2770,7 +2771,7 @@
         closed ? "aktuell geschlossen gemeldet" : ride.delta ? arrow + " " + Math.abs(ride.delta) + " min" : "→ stabil";
       const updated = hasLive && ride.lastUpdated ? " · Stand " + new Date(ride.lastUpdated).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
       const sr = ride.singleRider ? "<span class=\"rideSrLabel\">👤 SR</span><span class=\"rideMetaDivider\">·</span>" : "";
-      const newBadge = (ride.new2026 ? "<span class=\"rideBadgeNew\">✦ NEU 2026</span>" : "") +
+      const newBadge = (ride.new2027 ? "<span class=\"rideBadgeNew\">✦ PREMIERE 2027 · GEPLANT</span>" : ride.new2026 ? "<span class=\"rideBadgeNew\">✦ NEU 2026</span>" : "") +
         (winterBreak ? "<span class=\"mpcRideBadge mpcRideBadge--closed\">❄ WINTERPAUSE</span>" :
          activeParkSlug === "movie-park-germany" && MOVIE_CHRISTMAS_ACTIVE && MOVIE_CHRISTMAS_SPECIAL_IDS.has(ride.id) ?
           "<span class=\"mpcRideBadge\">✦ CHRISTMAS EDITION</span>" : "");
@@ -5352,7 +5353,7 @@
       const park = activeParkConfig();
       const rideFacts = [
         selectedDetailRide.operator ? "Betreiber: " + selectedDetailRide.operator : "",
-        selectedDetailRide.new2026 ? "Neu 2026" : ""
+        selectedDetailRide.new2027 ? "Premiere 2027 (angekündigt)" : selectedDetailRide.new2026 ? "Neu 2026" : ""
       ].filter(Boolean);
       const noLiveText = park?.noLiveMessage ||
         ("Für " + (park?.name || "dieses Ziel") + " sind in NÄHEN keine öffentlichen Live-Wartezeiten hinterlegt. Deinen eigenen Queue-Timer kannst du trotzdem nutzen.");
