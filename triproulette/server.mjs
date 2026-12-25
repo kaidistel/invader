@@ -6,10 +6,10 @@ const server=http.createServer(async(req,res)=>{
 try{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
  if(path==='/api/split')return await handleSplit(req,res,{local:true});
- if(req.method==='GET'&&['/','/index.html','/live.js','/split-ui.js','/quality.js','/themes.js','/smart.js','/speed.js','/providers.js','/world-data.js','/world.js','/world.css','/travel.css'].includes(path)){
+ if(req.method==='GET'&&['/','/index.html','/live.js','/split-ui.js','/split-engine.mjs','/quality.js','/themes.js','/smart.js','/speed.js','/providers.js','/world-data.js','/world.js','/world.css','/travel.css'].includes(path)){
   const file=path==='/'?'index.html':path.slice(1);
   const body=await readFile(new URL(file,root));
-  res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(body)
+  res.writeHead(200,{'Content-Type':/\.m?js$/.test(file)?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(body)
  }
  if(req.method!=='POST'||path!=='/mcp'){res.writeHead(404);return res.end('Not found')}
  if(req.headers.origin&&!['http://127.0.0.1:8765','http://localhost:8765'].includes(req.headers.origin)){res.writeHead(403);return res.end('Origin not allowed')}

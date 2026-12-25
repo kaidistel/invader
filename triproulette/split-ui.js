@@ -8,7 +8,7 @@ const countryNames=new Intl.DisplayNames(['de'],{type:'region'});
 function display(r){const opt=[...form.elements.destination.options].find(o=>o.value===r.destination);return {...r,city:opt?.dataset.city||r.city,country:opt?.dataset.country||( /^[A-Z]{2}$/.test(r.country)?countryNames.of(r.country):r.country),start:r.depart,end:r.home}}
 function themeCard(a,r){const t=T.catalog[r.destination];if(t){a.style.setProperty('--destination-accent',t.accent);a.style.setProperty('--flag-image','url('+JSON.stringify(T.flag(r.destination))+')')}}
 const individualDisclaimer=$('splitDisclaimer').textContent;
-const flightDisclaimer='Nur Hin- und Rückflug, ohne Unterkunft. WhenToFly liefert zwischengespeicherte Flug-Richtpreise (meist 2–7 Tage alt), keine bestätigte Verfügbarkeit. Gepäck und mögliche Zusatzkosten beim Anbieter prüfen. Gabelflüge: zwei separate Tickets. Suchumfang begrenzt.';
+const flightDisclaimer='Nur Hin- und Rückflug, ohne Unterkunft. Direktsuche bei WhenToFly: Flug-Richtpreise aus aktuellen oder zwischengespeicherten Angeboten (meist 2–7 Tage alt), keine bestätigte Verfügbarkeit. Gepäck und mögliche Zusatzkosten beim Anbieter prüfen. Gabelflüge: zwei separate Tickets. Suchumfang begrenzt.';
 const money=x=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(x);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const date=s=>typeof s==='string'?s.slice(0,10).split('-').reverse().join('.'):'';
@@ -25,11 +25,11 @@ function renderFlight(r){
  const o=display(r),a=node('article',undefined,'deal-card themed-card flight-only-card'),b=node('div',undefined,'deal-body');themeCard(a,o);a.append(V.destinationHero(o));
  b.append(node('span',o.city+' · '+o.country,'destination-tag'),node('h3',o.city+' ab '+r.origin+(r.openJaw?' · zurück nach '+r.returnAirport:'')),node('p',r.nights+' Nächte am Ziel · '+r.adults+' Erw. · '+date(r.depart)+' – '+date(r.home)));
  const panel=node('div',undefined,'flight-panel');
- const flight=(from,to,departure_time,arrival_time,airline)=>({from,to,departure_time,arrival_time,duration_minutes:Q.timediff(departure_time,arrival_time),carrier_code:typeof airline==='string'?airline:undefined});
- panel.append(V.flightRow(flight(r.origin,r.destination,r.outboundDeparture,r.outboundArrival,r.airline),'HIN'),V.flightRow(flight(r.destination,r.returnAirport||r.origin,r.returnDeparture,r.returnArrival,r.openJaw?r.returnAirline:r.airline),'ZURÜCK'));
+ const flight=(from,to,departure_time,arrival_time,airline,stops)=>({from,to,departure_time,arrival_time,direct:Number.isInteger(stops)?stops===0:undefined,duration_minutes:Q.timediff(departure_time,arrival_time),carrier_code:typeof airline==='string'?airline:undefined});
+ panel.append(V.flightRow(flight(r.origin,r.destination,r.outboundDeparture,r.outboundArrival,r.airline,r.outboundStops),'HIN'),V.flightRow(flight(r.destination,r.returnAirport||r.origin,r.returnDeparture,r.returnArrival,r.openJaw?r.returnAirline:r.airline,r.returnStops),'ZURÜCK'));
  if(r.openJaw)b.append(node('span','Gabelflug · 2 separate Tickets','room-pill'));
  b.append(panel,node('p','Ortszeiten · Ist ein Stadtcode angegeben, den konkreten Flughafen beim Anbieter prüfen. Umstiege und Gepäck dort bestätigen.','world-note'));
- const price=node('div',undefined,'price');price.append(node('span','NUR FLÜGE · '+r.flightSource,'price-eyebrow'),node('div',money(r.price),'price-value'),node('small','Für '+r.adults+' · '+money(r.pricePerAdult)+' pro Person · Richtpreis aus Cache'));
+ const price=node('div',undefined,'price');price.append(node('span','NUR FLÜGE · '+r.flightSource,'price-eyebrow'),node('div',money(r.price),'price-value'),node('small','Für '+r.adults+' · '+money(r.pricePerAdult)+' pro Person · Richtpreis · Buchungspreis prüfen'));
  if(r.openJaw)price.append(link('Hinflug prüfen ↗',r.flightUrl),link('Rückflug prüfen ↗',r.returnFlightUrl));
  else{const action=node('button','Flugpreis prüfen');action.type='button';action.onclick=()=>window.open(r.flightUrl,'_blank','noopener,noreferrer');price.append(action,link('Beim Anbieter ansehen ↗',r.flightUrl))}
  a.append(b,price);flightCards.set(r,a);return a;
@@ -59,7 +59,7 @@ function render(r){
  b.append(node('span',r.city+' · '+r.country+' · INDIVIDUALREISE','destination-tag'),node('h3',r.hotelName),node('p',r.origin+' → '+r.city+' · '+date(r.depart)+' – '+date(r.home)+' · '+r.nights+' Nächte'),node('div','✓ Privates Zimmer · '+r.room,'room-pill'),node('p','Hotel: '+date(r.checkIn)+' – '+date(r.checkOut)+(r.meal?' · '+r.meal:'')),node('p','Hinflug: '+(r.airline||'Fluggesellschaft nicht angegeben')+' · Ankunft '+r.outboundArrival+' · Rückflug '+r.returnDeparture,'world-note'));
  const prices=node('div',undefined,'world-cost-lines');
  for(const [label,amount] of [['Hin- und Rückflug · WhenToFly (Richtpreis)',r.flightPrice],['Privatzimmer · OBO Travel (Live-Preis)',r.hotelPrice]]){const row=node('div',undefined,'world-cost-row');row.append(node('span',label),node('strong',money(amount)));prices.append(row)}
- b.append(prices,node('div','Richtpreis gesamt · '+money(r.price),'price-value'),node('p','Flugpreis aus Cache, Hotel abgerufen '+new Date(r.hotelQuotedAt).toLocaleTimeString('de-DE')+'. Beide Preise vor separater Buchung bestätigen.','world-note'),node('p',r.priceNote||'Lokale Steuern oder Gebühren können hinzukommen.','world-note'));
+ b.append(prices,node('div','Richtpreis gesamt · '+money(r.price),'price-value'),node('p','Flug-Richtpreis, Hotel abgerufen '+new Date(r.hotelQuotedAt).toLocaleTimeString('de-DE')+'. Beide Preise vor separater Buchung bestätigen.','world-note'),node('p',r.priceNote||'Lokale Steuern oder Gebühren können hinzukommen.','world-note'));
  if(r.taxesIncluded!==true||r.feesIncluded!==true)b.append(node('p','Steuern/Gebühren nicht vollständig als enthalten bestätigt.','world-note'));
  if(Array.isArray(r.extraCharges)&&r.extraCharges.length)for(const charge of r.extraCharges){const label=typeof charge==='string'?charge:[charge?.label||charge?.name||charge?.type,charge?.amount,charge?.currency].filter(x=>x!==undefined&&x!==null).join(' ');if(label)b.append(node('small','Zusatzkosten laut Anbieter: '+label,'world-note'))}
  const actions=node('div',undefined,'actions');actions.append(link('Flugpreis prüfen ↗',r.flightUrl),link('Zimmerpreis prüfen ↗',r.hotelUrl));
@@ -89,6 +89,12 @@ async function runMode(nextMode){
   else if(msg.type==='error'){complete=true;status.textContent=d.message||'Reisesuche nicht verfügbar.'}
  }
  try{
+  if(nextMode==='flights'){
+   const {search}=await import('./split-engine.mjs?v=2');
+   const report=await search(p,{signal:controller.signal,onResult:d=>receive({type:'result',data:d}),onProgress:d=>receive({type:'progress',data:d})});
+   if(controller.signal.aborted)throw Error('Suche gestoppt.');
+   receive({type:'done',data:{...report,errors:report.errors.length}});
+  }else{
   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p),signal:controller.signal});
   if(!response.ok){let msg='Reisesuche momentan nicht erreichbar (HTTP '+response.status+').';try{msg=(await response.json()).error||msg}catch{}throw Error(msg)}
   if(!response.body)throw Error('Keine Antwort der Reisequelle.');
@@ -96,6 +102,7 @@ async function runMode(nextMode){
   try{while(true){const {done,value}=await reader.read();if(done)break;buf+=decoder.decode(value,{stream:true});if(buf.length>1000000)throw Error('Ungültige Anbieterantwort');const lines=buf.split('\n');buf=lines.pop();for(const line of lines)if(line.trim())receive(JSON.parse(line))}
    if(buf.trim())receive(JSON.parse(buf));if(!complete)throw Error('Suche vorzeitig beendet. Bereits angezeigte Treffer bleiben sichtbar.');
   }finally{await reader.cancel().catch(()=>{})}
+  }
  }catch(e){status.textContent=controller.signal.aborted?'Suche gestoppt.':String(e.message)}
  finally{running=false;controller=null;packageStart.disabled=false;stop.disabled=true;sync();draw()}
 }

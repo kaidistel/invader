@@ -64,6 +64,7 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           curl --retry 5 --retry-connrefused --retry-delay 1 --fail -s http://127.0.0.1:8765/ -o /dev/null
           LEAFLET_DIST=/tmp/naehen-browser/node_modules/leaflet/dist PLAYWRIGHT_CORE=/tmp/naehen-browser/node_modules/playwright-core CHROME_PATH=$(command -v google-chrome || command -v chromium) node triproulette/test-browser.cjs
+          PLAYWRIGHT_CORE=/tmp/naehen-browser/node_modules/playwright-core CHROME_PATH=$(command -v google-chrome || command -v chromium) node triproulette/test-open-jaw-browser.cjs
       - name: Actual parallel live browser search
         run: |
           node triproulette/server.mjs &

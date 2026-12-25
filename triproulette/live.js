@@ -132,6 +132,12 @@ async function runBatch(only){
  if(running||!jobQueue.length)return;running=true;autoSearching=true;stop=false;controller=new AbortController();if(!detailController||detailController.signal.aborted)detailController=new AbortController();const p=profile;let issued=0;const plan=S.quickPlan(p,jobQueue),total=jobQueue.length;let stageLimit=plan.batch;
  $('liveStart').disabled=true;$('liveStop').disabled=false;updateMore();draw();
  try{
+ // Cheap flight indicators prioritize pending package routes while verified package
+ // requests already run. No estimated bundle prices, no filtering, no extra delay.
+ const hintSignal=controller.signal;
+ if(p.searchMode!=='full'&&jobQueue.length>6)import('./split-engine.mjs?v=2').then(m=>m.packageHints({...p,airports:p.airport},{signal:hintSignal,onBatch:fares=>{
+  if(!hintSignal.aborted&&!stop&&profile===p)jobQueue=m.prioritizePackages(jobQueue,fares);
+ }})).catch(()=>{});
  status('Verbindung zur Live-Suche …');await provider.connect();
  const dedup=new Set(results.filter(o=>!o.cached).map(o=>[o.origin,o.destination,o.start,o.end,o.hotelId].join('|')));
  const backlog=()=>results.filter(o=>!o.detail&&!o.detailError).length;
@@ -155,7 +161,7 @@ async function runBatch(only){
  }while(!stop&&jobQueue.length);
  if(stop)status('Gestoppt · '+checked+' von '+jobTotal+' Kombinationen bearbeitet.');else{const failedRooms=results.filter(o=>o.detailError||(!o.detail&&o.searchId&&o.hotelId)).length;const summary=checked+' von '+total+' Kombinationen bearbeitet';if(plan.enabled&&jobQueue.length){status('Schnellsuche beendet · '+summary+' · '+(S.quickEnough(p,results)?'Zielauswahl erreicht.':'Suchbudget oder Anbieterlimit erreicht.')+' Weitere Kombinationen sind ungeprüft. Vollsuche unter Suchoptionen. '+(failedRoutes||failedRooms?failedRoutes+' Routen / '+failedRooms+' Zimmer mit Fehlern.':''));}else status(failedRoutes||failedRooms||jobQueue.length?'Suche beendet · '+summary+' · '+failedRoutes+' Routen / '+failedRooms+' Zimmer mit Fehlern. Geprüfte Treffer bleiben sichtbar.':'Gesamtsuche abgeschlossen · alle '+jobTotal+' Kombinationen und zurückgegebenen Zimmerkandidaten bearbeitet.');}
  }catch(err){if(stop)status('Suche gestoppt.');else{errors.push(err.message);status('Suche unterbrochen: '+err.message);$('diagnostics').open=true;toolConfig=null;if(/HTTP 429/.test(err.message)){cooldown=Date.now()+65000;detailPaused=true}}}
- finally{autoSearching=false;running=false;controller=null;$('liveStart').disabled=false;$('liveStop').disabled=true;draw();updateMore()}
+ finally{autoSearching=false;running=false;controller?.abort();controller=null;$('liveStart').disabled=false;$('liveStop').disabled=true;draw();updateMore()}
 }
 form.onsubmit=e=>{e.preventDefault();if(running)return;const p=data(),span=(Date.parse(p.end)-Date.parse(p.start))/day;
  if(span>31||span<1||+p.min>+p.max||+p.min<1||+p.max>30){status('Bitte einen Zeitraum von maximal 31 Tagen und gültige Reisedauern wählen.');return}
