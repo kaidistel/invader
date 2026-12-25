@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+import {resolveDestination,candidateAirports,queryURL,normalize,itinerary,prepend,uniqueRoutes,iso} from './core.mjs';
+const a=JSON.parse(fs.readFileSync(new URL('./airports.json',import.meta.url)));assert.ok(a.length>3000);
+assert.equal(resolveDestination('Sri Lanka',a)[0][0],'CMB');assert.equal(resolveDestination('CMB',a).length,1);assert.equal(resolveDestination('Marokko',a)[0][2],'MA');
+const cand=candidateAirports(a,resolveDestination('CMB',a));assert.equal(new Set(cand.map(x=>x[0])).size,cand.length);assert.ok(cand.slice(0,12).some(x=>x[0]==='AUH'));assert.ok(cand.slice(0,12).some(x=>x[0]==='DXB'));assert.ok(!cand.some(x=>x[0]==='CMB'));
+assert.throws(()=>queryURL({origins:['CMB','AUH','DXB','FRA','AMS'],destinations:['LHR'],start:'2027-02-01',end:'2027-02-15'}));assert.ok(queryURL({origins:['AUH'],destinations:['CMB'],start:'2027-02-01',end:'2027-02-15'}).includes('ch=out-naehen-reverse'));
+const link='https://whentofly.io/book/test?ch=out-naehen-reverse';
+const quote={origin:'AUH',destination:'CMB',currency:'EUR',price_scope:'per_adult',price:100,airline:'EY',transfers:0,depart_date:'2027-02-09',return_date:null,relaxed:[],outbound_departure_local:'2027-02-09T15:00:00+04:00',outbound_arrival_local:'2027-02-09T21:00:00+05:30',book_url:link};
+const args={origins:['AUH'],destinations:['CMB'],start:'2027-02-01',end:'2027-02-15'};
+assert.equal(normalize({results:[quote,{...quote,currency:'USD'},{...quote,book_url:'https://example.com'},{...quote,relaxed:['date']},{...quote,price:-2},{...quote,origin:'FRA'},{...quote,depart_date:'2027-03-01'}]},args).length,1);
+const [leg]=normalize({results:[quote]},args);assert.equal(leg.link,link);
+const feeder={from:'DUS',to:'AUH',dep:'2027-02-08T11:00:00+01:00',arr:'2027-02-09T06:00:00+04:00',price:45};assert.equal(prepend(feeder,itinerary([leg]),48,200).price,145);assert.equal(prepend({...feeder,arr:'2027-02-09T13:00:00+04:00'},itinerary([leg]),48,200),null);assert.equal(prepend({...feeder,from:'CMB'},itinerary([leg]),48,200),null);assert.equal(prepend(feeder,itinerary([leg]),48,130),null);assert.equal(prepend({...feeder,to:'DXB'},itinerary([leg]),48,200),null);assert.equal(uniqueRoutes([itinerary([leg]),itinerary([leg])]).length,1);assert.equal(iso('2027-02-31'),false);
+console.log('PASS: Zielauflösung, weltweite Kandidaten, sichere Buchungslinks, Filter, chronologische Self-Transfers, Budget und Deduplizierung.');

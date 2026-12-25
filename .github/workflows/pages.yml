@@ -34,6 +34,11 @@ jobs:
           node --check naehen/sw.js
           node --check naehen/push-alerts.cjs
 
+      - name: Test NÄHEN Reverse flight discovery
+        run: |
+          node --check naehen/reverse/app.mjs
+          node naehen/reverse/test.mjs
+
       - name: Test late choice of first-row queue
         run: node naehen/test-front-row.cjs
 
